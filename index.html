@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cupertino ADU &amp; Senior Housing Explorer</title>
+  <style>
+    /* This section sets the color palette and readable defaults used across the app. */
+    :root { --navy:#102a43; --navy2:#173f5f; --gold:#f2c14e; --green:#087f5b; --red:#b42318; --ink:#1b2733; --muted:#516273; --paper:#f5f7f8; --white:#fff; --line:#d6dee5; --amber:#fff1cc; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--paper); font:18px/1.55 Arial,Helvetica,sans-serif; }
+    button,input,select { font:inherit; }
+    button,select,input[type=number],input[type=range] { accent-color:var(--green); }
+    button { cursor:pointer; }
+    a { color:var(--navy2); }
+    .wrap { max-width:1180px; margin:auto; padding:24px; }
+    /* This section makes the header look civic and keeps its text easy to scan. */
+    header { color:white; background:var(--navy); border-bottom:7px solid var(--gold); padding:30px max(24px,calc((100% - 1132px)/2)); }
+    header h1 { margin:0 0 8px; font-size:clamp(2rem,4vw,3rem); line-height:1.15; }
+    header p { max-width:900px; margin:0; color:#e6eef5; font-size:1.1rem; }
+    .eyebrow { color:var(--gold); font-weight:bold; letter-spacing:.08em; text-transform:uppercase; }
+    /* These reusable panels create clear sections with strong contrast. */
+    .panel { background:var(--white); border:1px solid var(--line); border-radius:14px; padding:22px; margin:20px 0; box-shadow:0 3px 12px #102a4310; }
+    h2 { margin:0 0 14px; color:var(--navy); font-size:1.55rem; }
+    h3 { color:var(--navy); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px; }
+    .presets { display:flex; flex-wrap:wrap; gap:12px; margin-top:15px; }
+    .preset, .primary, .secondary { border:0; border-radius:9px; padding:12px 16px; font-weight:bold; }
+    .preset { color:var(--navy); background:#fff7dd; border:2px solid var(--gold); }
+    .preset:hover,.preset:focus { background:var(--gold); }
+    /* A selected neighborhood preset stays highlighted after its values load into the form. */
+    .preset[aria-pressed="true"] { color:white; background:var(--green); border-color:var(--green); box-shadow:0 0 0 3px #087f5b33; }
+    .primary { color:white; background:var(--green); }
+    .secondary { color:var(--navy); background:#e8eef3; }
+    label { display:block; font-weight:bold; color:var(--navy); }
+    label small { display:block; font-weight:normal; color:var(--muted); }
+    input[type=number],select { display:block; width:100%; margin-top:5px; border:2px solid #aebdca; border-radius:8px; padding:10px; background:white; color:var(--ink); }
+    .choice { display:flex; align-items:center; gap:12px; padding:10px 0; }
+    .choice label { display:inline; }
+    .choice input { width:22px; height:22px; }
+    .metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; }
+    /* This progress area clearly separates finished steps from the current and upcoming steps. */
+    .step-progress { margin:0 0 20px; padding:14px; border:1px solid var(--line); border-radius:12px; background:white; }
+    .step-progress label { display:block; margin-bottom:8px; font-size:.95rem; }
+    .step-progress progress { display:block; width:100%; height:16px; margin-bottom:12px; accent-color:var(--green); }
+    .step-indicators { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:0; padding:0; list-style:none; }
+    .step-indicators li { min-width:0; text-align:center; color:var(--muted); font-size:.85rem; }
+    .step-dot { display:grid; place-items:center; width:30px; height:30px; margin:0 auto 4px; border:2px solid #9aa9b5; border-radius:50%; background:white; color:var(--navy); font-weight:bold; }
+    .step-indicators .is-current .step-dot { border-color:var(--navy2); background:#eaf2f8; }
+    .step-indicators .is-complete .step-dot { border-color:var(--green); background:var(--green); color:white; }
+    .step-indicators .is-complete .step-status { color:var(--green); font-weight:bold; }
+    .step-indicators .is-current .step-status { color:var(--navy); font-weight:bold; }
+    /* This compact helper lets visitors use approximate sample sizes without leaving the form. */
+    .size-helper { grid-column:1/-1; padding:16px; border:1px solid #d6dee5; border-left:5px solid var(--gold); border-radius:10px; background:#fffaf0; }
+    .size-helper h3 { margin:0 0 10px; font-size:1.05rem; }
+    .size-helper .presets { margin-top:0; }
+    .size-helper .muted { margin:10px 0 0; }
+    .metric { background:#edf3f6; border-left:5px solid var(--navy2); padding:14px; border-radius:8px; }
+    .metric strong { display:block; font-size:1.35rem; color:var(--navy); }
+    /* This wider result card groups the requested fee and illustrative rent information. */
+    .impact-card { grid-column:1/-1; border-left-color:var(--green); }
+    .impact-card h3 { margin:0 0 10px; font-size:1.12rem; }
+    .impact-card p { margin:8px 0; }
+    .model-details { margin:12px 0; padding:12px; border:1px solid var(--line); border-radius:8px; background:white; }
+    .model-details summary { color:var(--navy); font-weight:bold; cursor:pointer; }
+    .model-details code { display:inline-block; margin-top:6px; overflow-wrap:anywhere; color:#102a43; }
+    .impact-badge { display:inline-block; margin:4px 6px 4px 0; padding:5px 9px; border-radius:999px; color:#07583f; background:#d9f3e7; font-size:.92rem; font-weight:bold; }
+    .notice { border-radius:9px; padding:14px 16px; margin:12px 0; }
+    .amber { background:var(--amber); border-left:6px solid #d99b00; }
+    .red { background:#fde8e7; border-left:6px solid var(--red); color:#7a1b16; }
+    .green { background:#e5f6ee; border-left:6px solid var(--green); }
+    .blue { background:#eaf2f8; border-left:6px solid var(--navy2); }
+    .muted { color:var(--muted); font-size:.95rem; }
+    /* The lot drawing scales to the available width while keeping its measurements clear. */
+    .canvas-wrap { max-width:920px; margin:auto; }
+    canvas { display:block; width:100%; height:auto; background:#edf5e8; border:2px solid var(--navy); border-radius:8px; touch-action:none; }
+    .slider-row { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin:14px 0; }
+    .slider-row input { flex:1; min-width:180px; }
+    .steps { counter-reset:step; list-style:none; padding:0; }
+    .steps li { counter-increment:step; display:flex; gap:14px; margin:12px 0; padding:14px; background:#f2f6f8; border-radius:9px; }
+    .steps li:before { content:counter(step); flex:0 0 36px; height:36px; display:grid; place-items:center; color:white; background:var(--navy); border-radius:50%; font-weight:bold; }
+    .lang { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+    .lang button { border:2px solid var(--navy2); border-radius:8px; color:var(--navy); background:white; padding:8px 12px; }
+    .lang button[aria-pressed=true] { color:white; background:var(--navy2); }
+    footer { color:white; background:var(--navy); padding:22px max(24px,calc((100% - 1132px)/2)); border-top:5px solid var(--gold); }
+    footer p { max-width:1100px; margin:0; }
+    .source-list { font-size:.95rem; }
+    .print-only { display:none; }
+    .language-control { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+    .language-control button { border:2px solid var(--navy2); border-radius:8px; color:var(--navy); background:white; padding:8px 12px; }
+    .language-control button[aria-pressed=true] { color:white; background:var(--navy2); }
+    @media(max-width:600px) { .wrap { padding:14px; } .panel { padding:16px; } body { font-size:17px; } }
+    /* This visual refresh sharpens the civic palette while keeping the app's controls and behavior unchanged. */
+    :root { --navy:#0f2942; --navy2:#1a3d5c; --gold:#f2c766; --green:#087f62; --red:#b42334; --ink:#172b3d; --muted:#52677b; --paper:#f4f7fa; --line:#e2e8f0; }
+    body { background:var(--paper); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif; font-size:18px; }
+    /* The dark gradient, gold eyebrow badge, and bright language pill make the civic identity easy to spot. */
+    header { background:linear-gradient(120deg,#0f2942 0%,#1a3d5c 100%); border-bottom:5px solid #e7b94d; padding-top:24px; padding-bottom:30px; }
+    header h1 { max-width:1000px; letter-spacing:-.035em; }
+    .eyebrow { display:inline-flex; margin:8px 0 14px; padding:6px 12px; border-radius:999px; color:#102a43; background:var(--gold); font-size:.83rem; letter-spacing:.07em; }
+    .language-control { justify-content:flex-end; gap:9px; }
+    .language-control button { border:1px solid #91a9bd; border-radius:999px; color:white; background:#ffffff12; padding:9px 15px; font-size:.95rem; transition:background .18s ease,border-color .18s ease,transform .18s ease; }
+    .language-control button:hover { background:#ffffff25; transform:translateY(-1px); }
+    .language-control button[aria-pressed=true] { border-color:#ffd76a; color:#102a43; background:#ffd76a; box-shadow:0 0 0 3px #ffd76a35; }
+    /* White elevated panels and compact numbered badges establish a consistent section rhythm. */
+    .panel { padding:28px; border:1px solid #e2e8f0; border-radius:16px; background:#fff; box-shadow:0 4px 20px rgba(15,41,66,.06); }
+    h2 { display:flex; align-items:center; gap:12px; margin-bottom:18px; font-size:clamp(1.4rem,2vw,1.7rem); letter-spacing:-.02em; }
+    #preset-heading::before,#inputs-heading::before,#results-heading::before,#sandbox-heading::before { display:inline-grid; flex:0 0 38px; width:38px; height:38px; place-items:center; border-radius:50%; color:white; background:linear-gradient(145deg,#0f2942,#087f62); box-shadow:0 3px 9px #0f294226; font-size:1rem; font-weight:800; letter-spacing:0; }
+    #preset-heading::before { content:"1"; }
+    #inputs-heading::before { content:"2"; }
+    #results-heading::before { content:"3"; }
+    #sandbox-heading::before { content:"4"; }
+    /* Preset and action buttons use clean borders, gentle motion, and an obvious selected treatment. */
+    .preset,.primary,.secondary { border-radius:11px; transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease; }
+    .preset { border:1px solid #d5dee8; background:#fff; box-shadow:0 2px 7px #0f29420c; }
+    .preset:hover,.preset:focus-visible { border-color:#0f2942; background:#edf4f8; box-shadow:0 4px 12px #0f29421c; transform:translateY(-1px); }
+    .preset[aria-pressed="true"] { border:2px solid #087f62; color:#07583f; background:#e6f6ef; box-shadow:0 0 0 3px #087f6218; }
+    .primary { background:linear-gradient(135deg,#087f62,#056a51); box-shadow:0 4px 11px #087f6228; }
+    .primary:hover,.secondary:hover { transform:translateY(-1px); box-shadow:0 5px 14px #0f29421c; }
+    label { line-height:1.4; }
+    input[type=number],select { min-height:48px; border:1px solid #cbd5e1; border-radius:10px; padding:11px 13px; background:#fff; transition:border-color .16s ease,box-shadow .16s ease; }
+    input[type=number]:focus,select:focus { outline:none; border-color:#087f62; box-shadow:0 0 0 4px #087f6220; }
+    input[type=range]:focus-visible,button:focus-visible,summary:focus-visible { outline:3px solid #e5b83f; outline-offset:3px; }
+    /* The result figures become glanceable KPIs, while the impact card gets a soft emerald frame. */
+    .metrics { gap:14px; }
+    .metric:not(.impact-card) { min-height:118px; border:1px solid #e2e8f0; border-top:4px solid #1a3d5c; border-left:0; border-radius:12px; background:#fff; padding:17px; box-shadow:0 3px 12px #0f29420c; }
+    .metric:nth-child(2) { border-top-color:#087f62; }
+    .metric:nth-child(3) { border-top-color:#d49a24; }
+    .metric:nth-child(4) { border-top-color:#627d98; }
+    .metric:not(.impact-card) span { display:block; color:#52677b; font-size:.78rem; font-weight:800; letter-spacing:.055em; line-height:1.35; text-transform:uppercase; }
+    .metric strong { display:block; margin-top:7px; color:#0f2942; font-size:clamp(1.5rem,2.6vw,1.8rem); line-height:1.2; }
+    .impact-card { border:2px solid transparent; border-left:6px solid #087f62; background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#9be5c3,#d9f7e8 55%,#fff) border-box; box-shadow:0 6px 20px #087f6212; }
+    .impact-badge { border:1px solid #9ddfc1; color:#07583f; background:#e5f7ee; padding:7px 12px; }
+    #impactCard p:has(#mlRentLabel) { margin-top:15px; padding:14px 16px; border-radius:12px; background:#edf8f2; }
+    #impactCard p:has(#mlRentLabel) strong { color:#056a51; font-size:clamp(1.55rem,2.7vw,1.85rem); }
+    .model-details { border-color:#dce8e2; border-radius:11px; }
+    .model-details summary { padding:4px 0; color:#07583f; }
+    /* Blueprint framing adds a quiet grid around the existing canvas drawing. */
+    .canvas-wrap { max-width:960px; padding:16px; border:1px solid #dce5ee; border-radius:16px; background-color:#fbfdff; background-image:linear-gradient(#1a3d5c0a 1px,transparent 1px),linear-gradient(90deg,#1a3d5c0a 1px,transparent 1px); background-size:22px 22px; box-shadow:inset 0 0 0 1px #fff; }
+    canvas { border:1px solid #9fb3c6; border-radius:12px; background-color:#f8fbfd; box-shadow:0 3px 12px #0f29420b; }
+    .slider-row { padding:12px 14px; border:1px solid #e2e8f0; border-radius:12px; background:#f8fafc; }
+    .slider-row input[type=range] { height:8px; border-radius:999px; accent-color:#087f62; cursor:grab; }
+    .slider-row input[type=range]:active { cursor:grabbing; }
+    .slider-row span { padding:6px 11px; border-radius:999px; color:#07583f; background:#e5f7ee; font-weight:750; }
+    .step-progress { padding:18px; border-color:#e2e8f0; border-radius:15px; box-shadow:0 4px 16px #0f29420a; }
+    .step-progress progress { accent-color:#087f62; }
+    .notice { border-radius:12px; }
+    /* This card gives the offline planner helper clear controls and a source-linked answer area. */
+    .assistant-intro { margin-top:0; }
+    .assistant-starters { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0; }
+    .assistant-starters button { border:1px solid #bdd0df; border-radius:999px; padding:10px 15px; color:#123b59; background:#f5f9fc; font-weight:700; text-align:left; transition:background .18s ease,border-color .18s ease,transform .18s ease; }
+    .assistant-starters button:hover,.assistant-starters button:focus-visible { border-color:#087f62; background:#e8f6ef; transform:translateY(-1px); }
+    .assistant-form { display:flex; flex-wrap:wrap; gap:10px; align-items:end; }
+    .assistant-form label { flex:1 1 360px; }
+    .assistant-form input { width:100%; min-height:52px; margin-top:6px; border:1px solid #cbd5e1; border-radius:10px; padding:12px 14px; font:inherit; }
+    .assistant-form input:focus { outline:none; border-color:#087f62; box-shadow:0 0 0 4px #087f6220; }
+    .assistant-answer { margin-top:18px; padding:18px; border:1px solid #d7e4ee; border-radius:13px; background:#f8fbfd; }
+    .assistant-answer[hidden] { display:none; }
+    .assistant-answer p { margin:10px 0; }
+    .assistant-match { display:inline-flex; padding:6px 11px; border:1px solid #9ddfc1; border-radius:999px; color:#07583f; background:#e5f7ee; font-size:.9rem; font-weight:800; }
+    .assistant-source { font-size:.95rem; }
+    .assistant-disclaimer { margin:14px 0 0; }
+    @media(max-width:600px) { .assistant-form .primary { width:100%; } .assistant-starters button { width:100%; } }
+    @media(max-width:600px) { .panel { padding:20px; } .language-control { justify-content:flex-start; } .metric:not(.impact-card) { min-height:104px; } }
+    /* Print rules hide controls and make the summary readable on paper or PDF. */
+    @media print { body { background:white; font-size:12pt; } header,footer { color:black; background:white; border:1px solid #777; padding:12px; } header p { color:black; } .panel { box-shadow:none; break-inside:avoid; } button,input[type=range] { display:none!important; } .print-only { display:block; } }
+    /* This final polish pass tightens spacing and keeps the current civic colors consistent. */
+    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif; line-height:1.6; }
+    .wrap { display:flex; flex-direction:column; gap:24px; }
+    .panel { margin:0; padding:28px; border:1px solid #e2e8f0; border-radius:16px; box-shadow:0 6px 24px rgba(15,23,42,.05); }
+    .step-progress { margin:0; }
+    h1,h2,h3 { letter-spacing:-.02em; }
+    h2::before,.step-dot,.metric strong,#impactCard strong { font-variant-numeric:tabular-nums; }
+    #preset-heading::before,#inputs-heading::before,#results-heading::before,#sandbox-heading::before { border:1px solid rgba(8,127,98,.35); }
+    .metric:not(.impact-card) { border-top-color:var(--green); border-left:3px solid rgba(8,127,98,.35); }
+    .metric strong { font-variant-numeric:tabular-nums; }
+    .preset,.primary,.secondary,.assistant-starters button,.language-control button,.lang button {
+      transition:transform 150ms ease,border-color 150ms ease,background-color 150ms ease,box-shadow 150ms ease;
+    }
+    .preset:hover,.primary:hover,.secondary:hover,.assistant-starters button:hover,.language-control button:hover,.lang button:hover { transform:translateY(-1px); }
+    .preset:hover,.assistant-starters button:hover { border-color:var(--green); }
+    .preset[aria-pressed="true"] { border:2px solid var(--green); color:#07583f; background:#e5f7ee; }
+    .language-control button[aria-pressed=true] { border:1px solid var(--green); color:white; background:rgba(8,127,98,.62); box-shadow:0 0 0 3px rgba(16,185,129,.2); }
+    button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible { outline:none; box-shadow:0 0 0 3px rgba(16,185,129,.2); }
+    input[type=number],input[type=search],select { border-radius:10px; transition:border-color 150ms ease,box-shadow 150ms ease; }
+    input[type=number]:focus,input[type=search]:focus,select:focus { outline:none; border-color:var(--green); box-shadow:0 0 0 3px rgba(16,185,129,.2); }
+    .canvas-wrap { padding:16px; border:1px solid #e2e8f0; border-radius:12px; background-color:#f8fafc; }
+    .slider-row input[type=range] { accent-color:var(--green); }
+    .slider-row input[type=range]::-webkit-slider-thumb { width:20px; height:20px; border:2px solid white; border-radius:50%; background:var(--green); box-shadow:0 0 0 1px var(--green); cursor:grab; -webkit-appearance:none; appearance:none; }
+    .slider-row input[type=range]::-moz-range-thumb { width:16px; height:16px; border:2px solid white; border-radius:50%; background:var(--green); box-shadow:0 0 0 1px var(--green); cursor:grab; }
+    @media(max-width:600px) { .panel { padding:28px; } }
+    /* Print a compact results-and-next-steps sheet without interactive setup controls. */
+    @page { size:letter; margin:.35in; }
+    @media print {
+      body { font-size:9pt; line-height:1.3; }
+      .wrap { max-width:none; padding:0; gap:8px; }
+      .panel { margin:0; padding:10px 12px; border-radius:8px; box-shadow:none; }
+      .step-progress,#welcomeGuide,section[aria-labelledby="preset-heading"],section[aria-labelledby="inputs-heading"],section[aria-labelledby="sandbox-heading"],#assistantPanel { display:none!important; }
+      .metrics { gap:6px; }
+      .metric:not(.impact-card) { min-height:0; padding:7px; box-shadow:none; }
+      .metric strong { margin-top:3px; font-size:13pt; }
+      .steps li { margin:4px 0; padding:6px 8px; gap:8px; break-inside:avoid; }
+      .notice { margin:6px 0; padding:7px 9px; }
+      .source-list { font-size:7pt; }
+      a { overflow-wrap:anywhere; }
+      button,input,select { display:none!important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- The header introduces the tool and its civic purpose in plain language. -->
+  <header>
+    <div class="language-control" role="group" aria-label="Choose website language">
+      <button data-language="en" aria-pressed="true">English</button><button data-language="zh" aria-pressed="false">中文 (Mandarin)</button><button data-language="hi" aria-pressed="false">हिन्दी (Hindi)</button>
+    </div>
+    <div class="eyebrow" data-i18n="eyebrow">Cupertino • Housing &amp; Aging in Place</div>
+    <h1 data-i18n="title">Cupertino ADU &amp; Senior Housing Explorer</h1>
+    <p data-i18n="subtitle">Explore a backyard cottage concept for Cupertino homeowners and seniors. This educational checker summarizes Cupertino Municipal Code Chapter 19.112 and California ADU law; verify your parcel and current rules with the City before making plans.</p>
+  </header>
+  <main class="wrap">
+    <p id="welcomeGuide" class="muted">Follow the 4 simple steps below to see if a backyard cottage fits your Cupertino lot—no technical knowledge needed.</p>
+    <div class="step-progress">
+      <label id="progressLabel" for="stepProgress">0 of 4 steps complete · Current: Step 1</label>
+      <progress id="stepProgress" value="0" max="4" aria-label="Four-step page progress">0 of 4 steps complete</progress>
+      <ol class="step-indicators" aria-label="Step completion status">
+        <li id="progressStep1"><span class="step-dot">1</span><span class="step-name">Step 1</span><br><span class="step-status">In progress</span></li>
+        <li id="progressStep2"><span class="step-dot">2</span><span class="step-name">Step 2</span><br><span class="step-status">Not complete</span></li>
+        <li id="progressStep3"><span class="step-dot">3</span><span class="step-name">Step 3</span><br><span class="step-status">Not complete</span></li>
+        <li id="progressStep4"><span class="step-dot">4</span><span class="step-name">Step 4</span><br><span class="step-status">Not complete</span></li>
+      </ol>
+    </div>
+    <!-- These buttons load sample properties so visitors can try the tool quickly. -->
+    <section class="panel" aria-labelledby="preset-heading">
+      <h2 id="preset-heading" data-i18n="presetsTitle">Step 1: Pick a Cupertino Neighborhood Example (Optional)</h2>
+      <p class="muted" data-i18n="presetsHelp">Choose a sample to load its lot details. These are illustrative scenarios, not parcel records.</p>
+      <div class="presets">
+        <button class="preset" data-preset="rancho" aria-pressed="false" data-i18n="presetRancho">Rancho Rinconada Standard Lot</button>
+        <button class="preset" data-preset="fairgrove" aria-pressed="false" data-i18n="presetFairgrove">Fairgrove Eichler Home</button>
+        <button class="preset" data-preset="montavista" aria-pressed="false" data-i18n="presetMontaVista">Monta Vista Hillside Lot</button>
+      </div>
+    </section>
+    <!-- This input section collects the measurements and choices used in the math. -->
+    <section class="panel" aria-labelledby="inputs-heading">
+      <h2 id="inputs-heading" data-i18n="inputsTitle">Step 2: Enter Your Property &amp; Cottage Idea</h2>
+      <div class="grid">
+        <!-- This helper offers three typical lot/home sizes as quick-fill starting points. -->
+        <div class="size-helper">
+          <h3 id="size-helper-title">Not sure of your exact measurements? Pick a typical Cupertino home:</h3>
+          <div class="presets">
+            <button class="preset" data-size-preset="small">Small Home (~5,500 sq ft lot / 1,400 sq ft house)</button>
+            <button class="preset" data-size-preset="typical">Typical Cupertino Home (~6,500 sq ft lot / 1,800 sq ft house)</button>
+            <button class="preset" data-size-preset="large">Large Lot (~9,000 sq ft lot / 2,400 sq ft house)</button>
+          </div>
+          <p id="size-helper-tip" class="muted">You can also look up your exact lot size for free on Zillow, Redfin, or your Santa Clara County property tax bill.</p>
+        </div>
+        <label><span data-i18n="lotWidth">Lot width (feet)</span><input id="lotWidth" type="number" min="1" step="1" value="60"></label>
+        <label><span data-i18n="lotDepth">Lot depth (feet)</span><input id="lotDepth" type="number" min="1" step="1" value="100"></label>
+        <label><span data-i18n="houseArea">Existing main house footprint (sq. ft.)</span><input id="houseArea" type="number" min="0" step="25" value="1600"><small data-i18n="houseHelp">For this simple coverage estimate, the entered house footprint is treated as the main house coverage.</small></label>
+        <label><span data-i18n="zoneLabel">Property Zoning Type</span><select id="zone">
+          <option value="standard">Standard Single-Family (R1)</option>
+          <option value="fairgrove">Fairgrove Eichler Design Overlay</option>
+          <option value="hillside">Residential Hillside Zone</option>
+          <option value="montavista">Monta Vista Neighborhood</option>
+        </select><small data-i18n="zoneHelp">Controls height, privacy & hillside building rules.</small></label>
+        <!-- This separate area selector supplies the neighborhood score used by rent prediction. -->
+        <label><span id="areaZoneLabel">Cupertino Area / School Zone</span><select id="areaZone">
+          <option value="central">Central Cupertino (Cupertino High / Garden Gate)</option>
+          <option value="west">West Cupertino / Foothills (Monta Vista)</option>
+          <option value="southwest">Southwest Cupertino (Lynbrook / Seven Springs)</option>
+          <option value="north">North Cupertino (Apple Park / Fairgrove)</option>
+          <option value="east">East Cupertino (Rancho Rinconada)</option>
+        </select><small id="areaZoneNote">Demo location scores are illustrative, not official school rankings.</small></label>
+        <div><label data-i18n="hoaLabel">HOA status</label><div class="choice"><input id="hoa" type="checkbox"><label for="hoa" data-i18n="hoaYes">Yes, my property has an HOA</label></div></div>
+        <label><span data-i18n="aduChoice">Desired ADU configuration</span><select id="configuration">
+          <option value="600">600 sq. ft. Studio / Caregiver Cottage</option>
+          <option value="800" selected>800 sq. ft. 2-Bedroom Streamlined ADU</option>
+          <option value="1000">1,000 sq. ft. Large Detached ADU</option>
+          <option value="two">Two Detached ADUs (illustrative 800 + 600 sq. ft. AB 956 scenario)</option>
+          <option value="custom">Custom Size (Enter sq. ft.)</option>
+        </select></label>
+        <div id="customSizeField" hidden><label for="customArea" id="customAreaLabel">Custom ADU area (sq. ft.)</label><input id="customArea" type="number" min="150" max="1200" step="10" value="740"></div>
+      </div>
+    </section>
+    <!-- This result section reports the live calculations and location-specific reminders. -->
+    <section class="panel" aria-labelledby="results-heading" aria-live="polite">
+      <h2 id="results-heading" data-i18n="resultsTitle">Step 3: Check Your Eligibility &amp; Rule-Based Rent Estimate</h2>
+      <div class="metrics">
+        <div class="metric"><span data-i18n="lotAreaLabel">Total lot area</span><strong id="lotAreaResult">6,000 sq. ft.</strong></div>
+        <div class="metric"><span data-i18n="aduAreaLabel">ADU footprint(s)</span><strong id="aduAreaResult">600 sq. ft.</strong></div>
+        <div class="metric"><span data-i18n="yardLabel">Remaining yard area</span><strong id="yardResult">3,800 sq. ft.</strong></div>
+        <div class="metric"><span data-i18n="coverageLabel">Estimated lot coverage</span><strong id="coverageResult">36.7%</strong></div>
+        <div class="metric impact-card" id="impactCard">
+          <h3 id="impactTitle">Senior &amp; Affordability Impact</h3>
+          <div id="impactFees"></div>
+          <p><span id="impactRentLabel">Estimated monthly Cupertino rent</span>: <strong id="impactRent">~$2,200–$2,600/mo</strong></p>
+          <!-- This control lets families select bedroom count for the transparent rent forecast. -->
+          <div id="bedroomControl"><label id="bedroomCountLabel" for="bedroomCount">Bedrooms used for rent estimate</label>
+          <select id="bedroomCount" aria-label="Bedrooms used for rent estimate"><option value="0">Studio (0)</option><option value="1">1 bedroom</option><option value="2" selected>2 bedrooms</option><option value="3">3 bedrooms</option></select></div>
+          <!-- These values are browser-side predictions from the weights trained by train_model.py. -->
+          <p><span id="mlRentLabel">ML-Predicted Cupertino Monthly Rent</span>: <strong id="mlRentValue">$3,018/mo</strong></p>
+          <p><span id="paybackLabel">Estimated Payback Period</span>: <strong id="paybackValue">~5.5 years</strong></p>
+          <p id="modelCostNote" class="muted">Payback uses an estimated construction cost of $250 per sq. ft.</p>
+          <details class="model-details">
+            <summary id="modelDetailsSummary">View Trained ML Model Details (Linear Regression)</summary>
+            <p><strong id="equationLabel">Trained equation (USD/month):</strong><br><code id="mlEquation"></code></p>
+            <p><strong id="r2Label">Training R² score:</strong> <span id="mlR2"></span></p>
+            <p id="locationScoreNote"></p>
+            <p id="modelExplanation"></p>
+            <p id="modelDataNote" class="muted"></p>
+          </details>
+          <p id="impactNote" class="muted">Helps Cupertino seniors age in place or creates attainable housing for local teachers.</p>
+        </div>
+      </div>
+      <div id="alerts"></div>
+      <div class="notice blue"><strong data-i18n="estimateTitle">How to read this estimate:</strong> <span data-i18n="estimateText">The diagram and coverage math simplify real plan review. California and City standards can depend on unit type, height, fire access, easements, existing structures, roof eaves, and other facts. The two-unit option is a scenario to discuss with Planning; do not treat this tool as confirming eligibility or an effective date.</span></div>
+    </section>
+    <!-- This interactive canvas lets visitors position a simple ADU footprint by dragging it. -->
+    <section class="panel" aria-labelledby="sandbox-heading">
+      <h2 id="sandbox-heading" data-i18n="sandboxTitle">Step 4: Test Placement in Your Yard &amp; Follow Next Steps</h2>
+      <p class="muted" data-i18n="sandboxHelp">Drag the green cottage shape with a mouse or finger. The drawing uses your entered lot proportions and simplified rectangular footprints.</p>
+      <div class="slider-row"><label for="houseDepth" data-i18n="sliderLabel">House position / backyard depth</label><input id="houseDepth" type="range" min="15" max="75" value="48"><span id="backyardReadout">52 ft backyard depth</span></div>
+      <div class="canvas-wrap"><canvas id="lotCanvas" width="900" height="540" aria-label="Draggable overhead backyard lot drawing"></canvas></div>
+      <p id="placementStatus" class="notice green" role="status">Valid Placement ✓ — illustrative setback and spacing check.</p>
+      <p class="muted" data-i18n="sandboxNote">Placement check uses a 4-foot side/rear clearance and 6 feet from the main house for this sketch. It does not check a required front yard, fire access, easements, trees, or actual building dimensions.</p>
+    </section>
+    <!-- This independent offline Q&A card answers common questions from a fixed, translated source library. -->
+    <section class="panel" id="assistantPanel" aria-labelledby="assistantTitle">
+      <h2 id="assistantTitle">Ask the Cupertino ADU Assistant</h2>
+      <p id="assistantIntro" class="muted assistant-intro">Ask a question in English, Mandarin, or Hindi. This offline helper matches your words to a curated answer; it does not make legal decisions.</p>
+      <div id="assistantStarters" class="assistant-starters" role="group" aria-label="Quick questions"></div>
+      <form id="assistantForm" class="assistant-form">
+        <label for="assistantQuestion"><span id="assistantInputLabel">Your question</span><input id="assistantQuestion" type="search" autocomplete="off" placeholder="Type a question about Cupertino ADUs"></label>
+        <button id="assistantAsk" class="primary" type="submit">Find an answer</button>
+      </form>
+      <div id="assistantAnswer" class="assistant-answer" aria-live="polite" hidden>
+        <span id="assistantMatch" class="assistant-match"></span>
+        <p id="assistantAnswerText"></p>
+        <p id="assistantSource" class="assistant-source"></p>
+      </div>
+      <p id="assistantDisclaimer" class="muted assistant-disclaimer">Answers are fixed and source-linked. Text similarity is not a probability or an eligibility decision; confirm current requirements with Cupertino Planning.</p>
+    </section>
+    <!-- The language buttons select one of the prepared translations for the action checklist. -->
+    <section class="panel" aria-labelledby="plan-heading">
+      <h2 id="plan-heading" data-i18n="planTitle">Cupertino Permitting Action Plan</h2>
+      <p id="translatedIntro" class="muted"></p>
+      <ol id="actionSteps" class="steps"></ol>
+      <button id="printButton" class="primary" data-i18n="printButton">Print / Save Summary</button>
+      <p class="print-only" data-i18n="printNote">Printed from the Cupertino ADU &amp; Senior Housing Explorer. Please verify details with the City of Cupertino Planning Division.</p>
+    </section>
+    <!-- These citations help users and judges trace the app's zoning statements to public sources. -->
+    <section class="panel source-list">
+      <h2 data-i18n="sourcesTitle">Sources &amp; Assumptions</h2>
+      <p id="sourceCitation">City of Cupertino, <a href="https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Residential-Planning/Accessory-Dwelling-Units/Development-Standards" target="_blank" rel="noopener">ADU Development Standards</a>; <a href="https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Planning-FAQ/Single-Family-FAQs" target="_blank" rel="noopener">Single-Family FAQ</a>; <a href="https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Residential-Planning/Accessory-Dwelling-Units/Pre-Approved-Plans" target="_blank" rel="noopener">Pre-Approved ADU Plans</a>. California Department of Real Estate, <a href="https://www.dre.ca.gov/files/pdf/relaw/excerpts.pdf" target="_blank" rel="noopener">2026 Real Estate Law excerpts</a> (Civil Code § 4751).</p>
+      <p><strong data-i18n="sourceCautionTitle">Important distinction:</strong> <span data-i18n="sourceCaution">Cupertino's published information says detached ADUs up to 800 sq. ft. are exempt from lot coverage/FAR/open space limits and may use 4-foot side/rear setbacks. The 45% figure is shown as a simplified R-1 context estimate for non-exempt projects. The two detached-unit selector is a requested future-law scenario; eligibility, size pairing, and effective date must be confirmed against the enacted statute and City guidance.</span></p>
+    </section>
+  </main>
+  <!-- The footer keeps the requested educational disclaimer visible on every screen. -->
+  <footer><p data-i18n="disclaimer"><strong>For educational and informational purposes only.</strong> Summarizes Cupertino Municipal Code § 19.112 and California State Law (AB 956). Does not constitute legal, architectural, or permitting advice. Confirm final plans with the City of Cupertino Planning Division.</p></footer>
+  <script>
+    // This object stores the example property values so preset buttons can fill inputs consistently.
+    const presets = {
+      rancho: { width:60, depth:100, house:1600, zone:'standard', hoa:false },
+      fairgrove: { width:65, depth:105, house:1850, zone:'fairgrove', hoa:false },
+      montavista: { width:75, depth:120, house:2400, zone:'hillside', hoa:true }
+    };
+    // These translations cover the complete interface so the selected language applies everywhere.
+    const translations = {
+      en: { ui:{ eyebrow:'Cupertino • Housing & Aging in Place', title:'Cupertino ADU & Senior Housing Explorer', subtitle:'Explore a backyard cottage concept for Cupertino homeowners and seniors. This educational checker summarizes Cupertino Municipal Code Chapter 19.112 and California ADU law; verify your parcel and current rules with the City before making plans.', presetsTitle:'Cupertino Neighborhood Presets', presetsHelp:'Choose a sample to load its lot details. These are illustrative scenarios, not parcel records.', presetRancho:'Rancho Rinconada Standard Lot', presetFairgrove:'Fairgrove Eichler Home', presetMontaVista:'Monta Vista Hillside Lot', inputsTitle:'Your Property & ADU Concept', lotWidth:'Lot width (feet)', lotDepth:'Lot depth (feet)', houseArea:'Existing main house footprint (sq. ft.)', houseHelp:'For this simple coverage estimate, the entered house footprint is treated as the main house coverage.', zoneLabel:'Property Zoning Type', zoneHelp:'Controls height, privacy & hillside building rules.', zoneStandard:'Standard Single-Family (R1)', zoneFairgrove:'Fairgrove Eichler Design Overlay', zoneHillside:'Residential Hillside Zone', zoneMontaVista:'Monta Vista Neighborhood', hoaLabel:'HOA status', hoaYes:'Yes, my property has an HOA', aduChoice:'Desired ADU configuration', adu600:'600 sq. ft. Studio / Caregiver Cottage', adu800:'800 sq. ft. 2-Bedroom Streamlined ADU', adu1000:'1,000 sq. ft. Large Detached ADU', aduTwo:'Two Detached ADUs (illustrative 800 + 600 sq. ft. AB 956 scenario)', resultsTitle:'Your Quick Results', lotAreaLabel:'Total lot area', aduAreaLabel:'ADU footprint(s)', yardLabel:'Remaining yard area', coverageLabel:'Estimated lot coverage', estimateTitle:'How to read this estimate:', estimateText:'The diagram and coverage math simplify real plan review. California and City standards can depend on unit type, height, fire access, easements, existing structures, roof eaves, and other facts. The two-unit option is a scenario to discuss with Planning; do not treat this tool as confirming eligibility or an effective date.', sandboxTitle:'2D Backyard Lot Sandbox', sandboxHelp:'Drag the green cottage shape with a mouse or finger. The drawing uses your entered lot proportions and simplified rectangular footprints.', sliderLabel:'House position / backyard depth', sandboxNote:'Placement check uses a 4-foot side/rear clearance and 6 feet from the main house for this sketch. It does not check a required front yard, fire access, easements, trees, or actual building dimensions.', planTitle:'Cupertino Permitting Action Plan', printButton:'Print / Save Summary', printNote:'Printed from the Cupertino ADU & Senior Housing Explorer. Please verify details with the City of Cupertino Planning Division.', sourcesTitle:'Sources & Assumptions', sourceCautionTitle:'Important distinction:', sourceCaution:'Cupertino\'s published information says detached ADUs up to 800 sq. ft. are exempt from lot coverage/FAR/open space limits and may use 4-foot side/rear setbacks. The 45% figure is shown as a simplified R-1 context estimate for non-exempt projects. The two detached-unit selector is a requested future-law scenario; eligibility, size pairing, and effective date must be confirmed against the enacted statute and City guidance.', disclaimer:'For educational and informational purposes only. Summarizes Cupertino Municipal Code § 19.112 and California State Law (AB 956). Does not constitute legal, architectural, or permitting advice. Confirm final plans with the City of Cupertino Planning Division.', valid:'Valid Placement ✓ — simplified sketch check.', sideError:'Invalid placement: cottage crosses the 4-foot side setback guide.', rearError:'Invalid placement: cottage crosses the 4-foot rear setback guide.', houseError:'Invalid placement: cottage is less than 6 feet from the main house.', aduLabel:'ADU', mainHouse:'Existing Main House', street:'STREET / FRONT', setback:'4 ft Setback Zone', backyard:'ft backyard depth', yardMath:'(area arithmetic only)', sqft:'sq. ft.' }, intro:'Suggested next steps for your concept. Contact the City to confirm which steps and review timelines apply.', steps:[
+        'Check backyard trees, utility lines, easements, and access before choosing a location.',
+        'Browse Cupertino’s free pre-approved ADU plans to compare layouts and design options.',
+        'Book a free 15-minute virtual appointment with Cupertino Planning to ask parcel-specific questions.',
+        'Submit the applicable ministerial application. State law generally sets a 60-day decision period for a complete application, subject to statutory details and exceptions.',
+        'Schedule and pass the final building inspection before the unit is occupied.' ] },
+      zh: { ui:{ eyebrow:'库比蒂诺 • 住房与安居养老', title:'库比蒂诺 ADU 与长者住房探索工具', subtitle:'为库比蒂诺房主和长者探索后院小屋方案。本教育工具概述库比蒂诺市法典第 19.112 章和加州 ADU 法规；规划前请向市政府核实地块及现行规定。', presetsTitle:'库比蒂诺社区示例', presetsHelp:'选择示例以载入地块信息。这些仅供说明，并非真实地块记录。', presetRancho:'兰乔林科纳达标准地块', presetFairgrove:'费尔格罗夫 Eichler 住宅', presetMontaVista:'蒙塔维斯塔山坡地块', inputsTitle:'您的房产与 ADU 方案', lotWidth:'地块宽度（英尺）', lotDepth:'地块深度（英尺）', houseArea:'现有主屋占地面积（平方英尺）', houseHelp:'此简化覆盖率估算将输入的主屋占地面积视为建筑覆盖面积。', zoneLabel:'房产分区类型', zoneHelp:'控制建筑高度、隐私和山坡建筑规定。', zoneStandard:'标准独立住宅区（R1）', zoneFairgrove:'费尔格罗夫 Eichler 设计叠加区', zoneHillside:'住宅山坡区', zoneMontaVista:'蒙塔维斯塔社区', hoaLabel:'业主协会（HOA）', hoaYes:'是，我的房产属于 HOA', aduChoice:'期望的 ADU 方案', adu600:'600 平方英尺 单间／护理人员小屋', adu800:'800 平方英尺 两卧室简化审批 ADU', adu1000:'1,000 平方英尺 大型独立 ADU', aduTwo:'两栋独立 ADU（示例：800 + 600 平方英尺 AB 956 方案）', resultsTitle:'快速估算结果', lotAreaLabel:'地块总面积', aduAreaLabel:'ADU 占地面积', yardLabel:'剩余院地面积', coverageLabel:'估算建筑覆盖率', estimateTitle:'如何理解此估算：', estimateText:'图示和覆盖率计算简化了实际审查。加州和市政府标准可能取决于房屋类型、高度、消防通道、地役权、现有建筑、屋檐及其他情况。双 ADU 选项仅供与规划部门讨论；本工具不确认资格或生效日期。', sandboxTitle:'后院地块互动示意图', sandboxHelp:'用鼠标或手指拖动绿色小屋。图示按输入的地块比例绘制，并简化为矩形占地。', sliderLabel:'主屋位置／后院深度', sandboxNote:'此示意图按侧面和后方 4 英尺间距及与主屋 6 英尺距离进行检查；不检查前院要求、消防通道、地役权、树木或实际建筑尺寸。', planTitle:'库比蒂诺许可行动计划', printButton:'打印／保存摘要', printNote:'由库比蒂诺 ADU 与长者住房探索工具打印。请向库比蒂诺市规划部门核实信息。', sourcesTitle:'资料来源与假设', sourceCautionTitle:'重要说明：', sourceCaution:'库比蒂诺公布的信息指出，面积不超过 800 平方英尺的独立 ADU 可豁免建筑覆盖率／FAR／开放空间限制，并可采用侧面和后方 4 英尺退距。45% 是非豁免项目的简化 R-1 参考估算。两栋独立 ADU 选项是用户要求的未来法规情景；资格、面积组合和生效日期须依据已颁布法律及市政府指南确认。', disclaimer:'仅供教育和信息参考。概述库比蒂诺市法典 § 19.112 和加州 AB 956。并非法律、建筑设计或许可建议。请向库比蒂诺市规划部门确认最终方案。', valid:'位置有效 ✓ — 简化示意图检查。', sideError:'位置无效：小屋超出侧面 4 英尺退距线。', rearError:'位置无效：小屋超出后方 4 英尺退距线。', houseError:'位置无效：小屋距离主屋不足 6 英尺。', aduLabel:'ADU', mainHouse:'现有主屋', street:'街道／前方', setback:'4 英尺退距区', backyard:'英尺后院深度', yardMath:'（仅为面积算术估算）', sqft:'平方英尺' }, intro:'此方案的建议后续步骤。请联系市政府确认适用步骤和审查时间。', steps:[
+        '选址前检查后院树木、公用设施管线、地役权和通行条件。',
+        '浏览库比蒂诺市免费的预先批准 ADU 方案，比较户型和设计选择。',
+        '预约与库比蒂诺市规划部门的 15 分钟免费线上咨询，询问与地块有关的问题。',
+        '提交适用的行政审批申请。州法通常规定完整申请的 60 天决定期限，但须遵守法律细节和例外情况。',
+        '在入住前预约并通过最终建筑检查。' ] },
+      hi: { ui:{ eyebrow:'क्यूपर्टिनो • आवास और उम्र के साथ स्वतंत्र जीवन', title:'क्यूपर्टिनो ADU और वरिष्ठ आवास खोज उपकरण', subtitle:'क्यूपर्टिनो के घर-मालिकों और वरिष्ठ नागरिकों के लिए पिछवाड़े के छोटे घर की योजना देखें। यह शैक्षिक उपकरण क्यूपर्टिनो नगरपालिका संहिता अध्याय 19.112 और कैलिफ़ोर्निया ADU कानून का सार देता है; योजना बनाने से पहले भूखंड और मौजूदा नियम शहर से सत्यापित करें।', presetsTitle:'क्यूपर्टिनो पड़ोस के नमूने', presetsHelp:'भूखंड विवरण भरने के लिए नमूना चुनें। ये उदाहरण हैं, वास्तविक पार्सल रिकॉर्ड नहीं।', presetRancho:'रैंचो रिन्कोनाडा मानक भूखंड', presetFairgrove:'फेयरग्रोव आइक्लर घर', presetMontaVista:'मोंटा विस्टा पहाड़ी भूखंड', inputsTitle:'आपकी संपत्ति और ADU योजना', lotWidth:'भूखंड की चौड़ाई (फीट)', lotDepth:'भूखंड की गहराई (फीट)', houseArea:'मौजूदा मुख्य घर का आधार क्षेत्र (वर्ग फीट)', houseHelp:'इस सरल कवरेज अनुमान में दर्ज घर का क्षेत्र मुख्य घर का कवरेज माना जाता है।', zoneLabel:'संपत्ति का ज़ोन प्रकार', zoneHelp:'यह इमारत की ऊँचाई, निजता और पहाड़ी निर्माण नियमों को नियंत्रित करता है।', zoneStandard:'मानक एकल-परिवार (R1)', zoneFairgrove:'फेयरग्रोव आइक्लर डिज़ाइन ओवरले', zoneHillside:'आवासीय पहाड़ी क्षेत्र', zoneMontaVista:'मोंटा विस्टा पड़ोस', hoaLabel:'HOA स्थिति', hoaYes:'हाँ, मेरी संपत्ति में HOA है', aduChoice:'वांछित ADU विकल्प', adu600:'600 वर्ग फीट स्टूडियो / देखभालकर्ता कॉटेज', adu800:'800 वर्ग फीट दो-बेडरूम सुव्यवस्थित ADU', adu1000:'1,000 वर्ग फीट बड़ा अलग ADU', aduTwo:'दो अलग ADU (उदाहरण 800 + 600 वर्ग फीट AB 956 योजना)', resultsTitle:'त्वरित परिणाम', lotAreaLabel:'कुल भूखंड क्षेत्र', aduAreaLabel:'ADU का आधार क्षेत्र', yardLabel:'बचा हुआ आँगन क्षेत्र', coverageLabel:'अनुमानित भूखंड कवरेज', estimateTitle:'इस अनुमान को कैसे समझें:', estimateText:'चित्र और कवरेज गणना वास्तविक योजना समीक्षा का सरल रूप हैं। कैलिफ़ोर्निया और शहर के नियम इकाई के प्रकार, ऊँचाई, अग्निशमन पहुँच, सुगमता अधिकार, मौजूदा इमारतों, छज्जों और अन्य तथ्यों पर निर्भर कर सकते हैं। दो-इकाई विकल्प योजना विभाग से चर्चा के लिए है; यह पात्रता या लागू होने की तारीख की पुष्टि नहीं करता।', sandboxTitle:'2D पिछवाड़ा भूखंड सैंडबॉक्स', sandboxHelp:'हरे कॉटेज को माउस या उंगली से खींचें। चित्र दर्ज किए गए भूखंड अनुपात और सरल आयताकार आधार का उपयोग करता है।', sliderLabel:'घर की स्थिति / पिछवाड़े की गहराई', sandboxNote:'इस चित्र में किनारे/पीछे 4 फीट और मुख्य घर से 6 फीट की दूरी जाँची जाती है। सामने के यार्ड, अग्निशमन पहुँच, सुगमता अधिकार, पेड़ या वास्तविक भवन माप इसमें शामिल नहीं हैं।', planTitle:'क्यूपर्टिनो अनुमति कार्य योजना', printButton:'सारांश प्रिंट / सेव करें', printNote:'क्यूपर्टिनो ADU और वरिष्ठ आवास खोज उपकरण से प्रिंट किया गया। विवरण शहर के योजना विभाग से सत्यापित करें।', sourcesTitle:'स्रोत और मान्यताएँ', sourceCautionTitle:'महत्वपूर्ण अंतर:', sourceCaution:'क्यूपर्टिनो की प्रकाशित जानकारी के अनुसार 800 वर्ग फीट तक के अलग ADU को भूखंड कवरेज/FAR/खुली जगह सीमा से छूट मिल सकती है और किनारे/पीछे 4 फीट की दूरी हो सकती है। 45% गैर-छूट परियोजनाओं के लिए सरल R-1 संदर्भ अनुमान है। दो अलग इकाइयों का विकल्प अनुरोधित भविष्य-कानून परिदृश्य है; पात्रता, आकार का संयोजन और प्रभावी तारीख लागू कानून और शहर के मार्गदर्शन से सत्यापित करें।', disclaimer:'केवल शैक्षिक और सूचनात्मक उद्देश्य के लिए। क्यूपर्टिनो नगरपालिका संहिता § 19.112 और कैलिफ़ोर्निया AB 956 का सार। यह कानूनी, वास्तु या अनुमति सलाह नहीं है। अंतिम योजना क्यूपर्टिनो शहर के योजना विभाग से सत्यापित करें।', valid:'स्थान सही ✓ — सरल चित्र जाँच।', sideError:'अमान्य स्थान: कॉटेज किनारे की 4-फुट सीमा पार करता है।', rearError:'अमान्य स्थान: कॉटेज पीछे की 4-फुट सीमा पार करता है।', houseError:'अमान्य स्थान: कॉटेज मुख्य घर से 6 फीट से कम दूरी पर है।', aduLabel:'ADU', mainHouse:'मौजूदा मुख्य घर', street:'सड़क / सामने', setback:'4 फीट सेटबैक क्षेत्र', backyard:'फीट पिछवाड़े की गहराई', yardMath:'(केवल क्षेत्रफल की गणना)', sqft:'वर्ग फीट' }, intro:'आपकी योजना के लिए सुझाए गए अगले कदम। लागू चरणों और समीक्षा समय की पुष्टि शहर से करें।', steps:[
+        'स्थान चुनने से पहले पिछवाड़े के पेड़ों, उपयोगिता लाइनों, सुगमता अधिकारों और पहुँच की जाँच करें।',
+        'लेआउट और डिज़ाइन विकल्पों की तुलना के लिए क्यूपर्टिनो की निःशुल्क पूर्व-अनुमोदित ADU योजनाएँ देखें।',
+        'अपने भूखंड से जुड़े सवाल पूछने के लिए क्यूपर्टिनो प्लानिंग विभाग के साथ 15 मिनट की निःशुल्क वर्चुअल अपॉइंटमेंट लें।',
+        'लागू मंत्रीस्तरीय आवेदन जमा करें। राज्य कानून आम तौर पर पूर्ण आवेदन पर निर्णय के लिए 60 दिन देता है; कानूनी विवरण और अपवाद लागू हो सकते हैं।',
+        'यूनिट में रहने से पहले अंतिम भवन निरीक्षण निर्धारित करें और पास करें।' ] }
+    };
+    // These source citations keep their official URLs while translating the explanatory text and link labels.
+    const sourceCitations = {
+      en:'City of Cupertino, <a href="https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Residential-Planning/Accessory-Dwelling-Units/Development-Standards" target="_blank" rel="noopener">ADU Development Standards</a>; <a href="https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Planning-FAQ/Single-Family-FAQs" target="_blank" rel="noopener">Single-Family FAQ</a>; <a href="https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Residential-Planning/Accessory-Dwelling-Units/Pre-Approved-Plans" target="_blank" rel="noopener">Pre-Approved ADU Plans</a>. California Department of Real Estate, <a href="https://www.dre.ca.gov/files/pdf/relaw/excerpts.pdf" target="_blank" rel="noopener">2026 Real Estate Law excerpts</a> (Civil Code § 4751).',
+      zh:'库比蒂诺市：<a href="https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Residential-Planning/Accessory-Dwelling-Units/Development-Standards" target="_blank" rel="noopener">ADU 开发标准</a>；<a href="https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Planning-FAQ/Single-Family-FAQs" target="_blank" rel="noopener">独立住宅常见问题</a>；<a href="https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Residential-Planning/Accessory-Dwelling-Units/Pre-Approved-Plans" target="_blank" rel="noopener">预先批准的 ADU 方案</a>。加州房地产部：<a href="https://www.dre.ca.gov/files/pdf/relaw/excerpts.pdf" target="_blank" rel="noopener">2026 年房地产法律摘录</a>（民法 § 4751）。',
+      hi:'क्यूपर्टिनो शहर: <a href="https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Residential-Planning/Accessory-Dwelling-Units/Development-Standards" target="_blank" rel="noopener">ADU विकास मानक</a>; <a href="https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Planning-FAQ/Single-Family-FAQs" target="_blank" rel="noopener">एकल-परिवार FAQ</a>; <a href="https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Residential-Planning/Accessory-Dwelling-Units/Pre-Approved-Plans" target="_blank" rel="noopener">पूर्व-अनुमोदित ADU योजनाएँ</a>। कैलिफ़ोर्निया रियल एस्टेट विभाग: <a href="https://www.dre.ca.gov/files/pdf/relaw/excerpts.pdf" target="_blank" rel="noopener">2026 रियल एस्टेट कानून अंश</a> (सिविल कोड § 4751)।'
+    };
+    // These short helper labels translate the new quick-fill size box with the rest of the page.
+    const sizeHelperTranslations = {
+      en:{title:'Not sure of your exact measurements? Pick a typical Cupertino home:',small:'Small Home (~5,500 sq ft lot / 1,400 sq ft house)',typical:'Typical Cupertino Home (~6,500 sq ft lot / 1,800 sq ft house)',large:'Large Lot (~9,000 sq ft lot / 2,400 sq ft house)',tip:'You can also look up your exact lot size for free on Zillow, Redfin, or your Santa Clara County property tax bill.'},
+      zh:{title:'不确定准确尺寸？选择一个典型的库比蒂诺住宅：',small:'小型住宅（约 5,500 平方英尺地块／1,400 平方英尺房屋）',typical:'典型库比蒂诺住宅（约 6,500 平方英尺地块／1,800 平方英尺房屋）',large:'大型地块（约 9,000 平方英尺地块／2,400 平方英尺房屋）',tip:'您也可以通过 Zillow、Redfin 或圣克拉拉县房产税账单免费查询准确地块面积。'},
+      hi:{title:'सटीक माप पता नहीं? क्यूपर्टिनो के एक सामान्य घर का नमूना चुनें:',small:'छोटा घर (~5,500 वर्ग फीट भूखंड / 1,400 वर्ग फीट घर)',typical:'सामान्य क्यूपर्टिनो घर (~6,500 वर्ग फीट भूखंड / 1,800 वर्ग फीट घर)',large:'बड़ा भूखंड (~9,000 वर्ग फीट भूखंड / 2,400 वर्ग फीट घर)',tip:'आप Zillow, Redfin या सांता क्लारा काउंटी के संपत्ति कर बिल पर अपना सटीक भूखंड आकार मुफ़्त में देख सकते हैं।'}
+    };
+    // These names translate the five optional location examples without changing their model keys.
+    const areaZoneTranslations = {
+      en:{label:'Cupertino Area / School Zone',note:'Demo location scores are illustrative, not official school rankings.',options:['Central Cupertino (Cupertino High / Garden Gate)','West Cupertino / Foothills (Monta Vista)','Southwest Cupertino (Lynbrook / Seven Springs)','North Cupertino (Apple Park / Fairgrove)','East Cupertino (Rancho Rinconada)']},
+      zh:{label:'库比蒂诺区域／学区',note:'示例地段评分仅用于演示，并非官方学校排名。',options:['库比蒂诺中部（Cupertino High / Garden Gate）','库比蒂诺西部／山麓区（Monta Vista）','库比蒂诺西南部（Lynbrook / Seven Springs）','库比蒂诺北部（Apple Park / Fairgrove）','库比蒂诺东部（Rancho Rinconada）']},
+      hi:{label:'क्यूपर्टिनो क्षेत्र / स्कूल ज़ोन',note:'स्थान स्कोर केवल उदाहरण हैं, आधिकारिक स्कूल रैंकिंग नहीं।',options:['मध्य क्यूपर्टिनो (Cupertino High / Garden Gate)','पश्चिम क्यूपर्टिनो / Foothills (Monta Vista)','दक्षिण-पश्चिम क्यूपर्टिनो (Lynbrook / Seven Springs)','उत्तर क्यूपर्टिनो (Apple Park / Fairgrove)','पूर्वी क्यूपर्टिनो (Rancho Rinconada)']}
+    };
+    // These phrases localize the new senior and affordability card in every supported language.
+    const impactCopy = {
+      en:{title:'Senior & Affordability Impact',unit:'ADU',areaUnit:'sq. ft.',feeFree:'$0 City Impact Fees (Exempt under 750 sq. ft.)',feePaid:'Proportional impact fees apply above 750 sq. ft.',feeAt750:'At exactly 750 sq. ft., City impact fees may apply; the published exemption is for units under 750 sq. ft.',rentLabel:'Illustrative monthly Cupertino rent range',bedrooms:'Bedrooms used for rent estimate',studio:'Studio (0)',oneBed:'1 bedroom',twoBeds:'2 bedrooms',threeBeds:'3 bedrooms',mlRent:'ML-Predicted Cupertino Monthly Rent',payback:'Estimated Payback Period',years:'years',equation:'Trained equation (USD/month):',rentTerm:'Rent',sqftTerm:'SqFt',bedsTerm:'Beds',locationTerm:'AreaScore',r2:'Training R² score:',details:'View Trained ML Model Details (Linear Regression)',explanation:'We keep legal zoning checks deterministic to avoid AI-generated legal claims, and use Multiple Linear Regression only for rent forecasting.',dataNote:'Training data are 20 illustrative examples, not verified current rental listings. Area scores are demo assumptions, not official school rankings. R² describes fit to the training examples and does not guarantee real-world rent.',costNote:'Payback uses an estimated construction cost of $250 per sq. ft. divided by annual predicted rent; it excludes financing, vacancy, maintenance, and other costs.',locationScore:'Area / school-zone score used in this estimate:',note:'Helps Cupertino seniors age in place or creates attainable housing for local teachers.'},
+      zh:{title:'长者与可负担住房影响',unit:'ADU 单元',areaUnit:'平方英尺',feeFree:'市级影响费 $0（面积低于 750 平方英尺可豁免）',feePaid:'面积超过 750 平方英尺的部分适用按比例收取的影响费。',feeAt750:'面积正好为 750 平方英尺时，市级影响费可能适用；公布的豁免适用于低于 750 平方英尺的单元。',rentLabel:'库比蒂诺示例月租范围',bedrooms:'租金估算采用的卧室数',studio:'单间（0 间卧室）',oneBed:'1 间卧室',twoBeds:'2 间卧室',threeBeds:'3 间卧室',mlRent:'机器学习预测的库比蒂诺月租',payback:'预计回本时间',years:'年',equation:'训练方程（美元／月）：',rentTerm:'月租',sqftTerm:'平方英尺',bedsTerm:'卧室数',locationTerm:'区域评分',r2:'训练数据 R² 分数：',details:'查看训练后的机器学习模型详情（线性回归）',explanation:'分区资格使用确定性规则，避免 AI 生成法律说法；多元线性回归仅用于租金预测。',dataNote:'训练数据是 20 个示例，并非经核实的当前租赁房源。区域评分仅为演示假设，并非官方学校排名。R² 仅表示模型对这些训练示例的拟合程度，不保证实际租金准确。',costNote:'回本估算使用每平方英尺 250 美元的建筑成本，并除以年度预测租金；未计融资、空置、维护及其他费用。',locationScore:'本次估算使用的区域／学区评分：',note:'帮助库比蒂诺长者在家安老，也为本地教师提供更可负担的住房。'},
+      hi:{title:'वरिष्ठ नागरिक और किफ़ायती आवास पर प्रभाव',unit:'ADU इकाई',areaUnit:'वर्ग फीट',feeFree:'शहर प्रभाव शुल्क $0 (750 वर्ग फीट से कम पर छूट)',feePaid:'750 वर्ग फीट से अधिक क्षेत्र पर अनुपातिक प्रभाव शुल्क लागू होता है।',feeAt750:'ठीक 750 वर्ग फीट पर शहर के प्रभाव शुल्क लागू हो सकते हैं; प्रकाशित छूट 750 वर्ग फीट से कम इकाइयों के लिए है।',rentLabel:'क्यूपर्टिनो की उदाहरण मासिक किराया सीमा',bedrooms:'किराया अनुमान के लिए बेडरूम संख्या',studio:'स्टूडियो (0)',oneBed:'1 बेडरूम',twoBeds:'2 बेडरूम',threeBeds:'3 बेडरूम',mlRent:'मशीन लर्निंग से अनुमानित क्यूपर्टिनो मासिक किराया',payback:'अनुमानित लागत-वसूली अवधि',years:'वर्ष',equation:'प्रशिक्षित समीकरण (USD/माह):',rentTerm:'किराया',sqftTerm:'वर्ग फीट',bedsTerm:'बेडरूम',locationTerm:'क्षेत्र स्कोर',r2:'प्रशिक्षण R² स्कोर:',details:'प्रशिक्षित ML मॉडल विवरण देखें (लीनियर रिग्रेशन)',explanation:'कानूनी ज़ोनिंग जाँच में AI-निर्मित कानूनी दावों से बचने के लिए निर्धारक नियम हैं; बहु-चर रैखिक प्रतिगमन केवल किराए का अनुमान लगाता है।',dataNote:'प्रशिक्षण डेटा 20 उदाहरण हैं, सत्यापित वर्तमान किराया सूची नहीं। क्षेत्र स्कोर प्रदर्शन के लिए अनुमान हैं, आधिकारिक स्कूल रैंकिंग नहीं। R² केवल इन उदाहरणों पर मॉडल का मेल बताता है, वास्तविक किराए की गारंटी नहीं।',costNote:'लागत-वसूली का अनुमान $250 प्रति वर्ग फीट निर्माण लागत को वार्षिक अनुमानित किराए से भाग देकर निकाला गया है; इसमें वित्तपोषण, खाली अवधि, रखरखाव और अन्य खर्च शामिल नहीं हैं।',locationScore:'इस अनुमान में उपयोग किया गया क्षेत्र / स्कूल-ज़ोन स्कोर:',note:'क्यूपर्टिनो के वरिष्ठ नागरिकों को अपने घर में रहने में मदद या स्थानीय शिक्षकों के लिए किफ़ायती आवास।'}
+    };
+    // These rent ranges remain as illustrative context beside the regression model's point estimate.
+    const illustrativeRentBySize = {600:{low:2200,high:2600},800:{low:2700,high:3200},1000:{low:3100,high:3600}};
+    // These values are the learned coefficients printed by train_model.py, kept here for local inference.
+    const rentModel = {intercept:908.429153870,sqftWeight:2.177450086,bedsWeight:90.803560127,locationWeight:62.157993964,r2:0.973374812,locationScores:{central:3,west:5,southwest:4.5,north:4,east:3.5}};
+    // These validation messages explain impossible dimensions and a concept that cannot fit the backyard sketch.
+    const validationCopy = {
+      en:{positive:'Please enter positive numbers greater than 0 for your lot and house dimensions.',house:'Invalid property size: Your main house footprint cannot be larger than your total lot area.',fit:"ADU Cannot Fit as Configured: Based on your lot dimensions and main house size, there is not enough remaining backyard space to meet Cupertino's 4-foot setback and 6-foot separation rules. Try selecting a smaller ADU size (such as a 600 sq. ft. studio or 500 sq. ft. attached JADU) or adjusting the house position slider."},
+      zh:{positive:'请为地块宽度、地块深度和主屋占地面积输入大于 0 的数字。',house:'房产尺寸无效：主屋占地面积不能大于或等于地块总面积。',fit:'按当前方案 ADU 无法容纳：根据地块尺寸和主屋大小，后院剩余空间不足以满足库比蒂诺 4 英尺退距和与主屋 6 英尺间距。请尝试选择较小的 ADU（例如 600 平方英尺单间或 500 平方英尺附属 JADU），或调整主屋位置滑块。'},
+      hi:{positive:'कृपया भूखंड और घर के माप के लिए 0 से बड़ी धनात्मक संख्याएँ दर्ज करें।',house:'संपत्ति का आकार अमान्य है: मुख्य घर का आधार क्षेत्र कुल भूखंड क्षेत्र से बड़ा या उसके बराबर नहीं हो सकता।',fit:'इस रूप में ADU फिट नहीं होगा: भूखंड के माप और मुख्य घर के आकार के अनुसार, क्यूपर्टिनो के 4-फुट सेटबैक और घर से 6-फुट दूरी के नियमों को पूरा करने के लिए पिछवाड़े में पर्याप्त जगह नहीं है। छोटा ADU (जैसे 600 वर्ग फीट स्टूडियो या 500 वर्ग फीट जुड़ा JADU) चुनें या घर की स्थिति वाला स्लाइडर बदलें।'}
+    };
+    // This language table keeps the custom-size labels and rule alerts synchronized with the page language.
+    const customSizeCopy = {
+      en:{option:'Custom Size (Enter sq. ft.)',label:'Custom ADU area (sq. ft.)',range:'Enter a custom ADU area between 150 and 1,200 sq. ft.',limit:'Exceeds Cupertino limit: Detached ADUs on single-family lots are capped at 1,000 sq. ft. (850 sq. ft. for 1-bedroom/studio) under Cupertino Municipal Code § 19.112.',coverage:'Custom ADUs over 800 sq. ft. are subject to Cupertino’s 45% lot coverage rule.'},
+      zh:{option:'自定义面积（输入平方英尺）',label:'自定义 ADU 面积（平方英尺）',range:'请输入 150 至 1,200 平方英尺之间的自定义 ADU 面积。',limit:'超过库比蒂诺限制：独立住宅地块上的独立 ADU 面积上限为 1,000 平方英尺（单卧室／单间为 850 平方英尺）。依据库比蒂诺市法典 § 19.112。',coverage:'面积超过 800 平方英尺的自定义 ADU 适用库比蒂诺 45% 地块覆盖率规定。'},
+      hi:{option:'कस्टम आकार (वर्ग फीट दर्ज करें)',label:'कस्टम ADU क्षेत्र (वर्ग फीट)',range:'150 से 1,200 वर्ग फीट के बीच कस्टम ADU क्षेत्र दर्ज करें।',limit:'क्यूपर्टिनो सीमा से अधिक: एकल-परिवार भूखंडों पर अलग ADU की सीमा 1,000 वर्ग फीट (स्टूडियो/एक-बेडरूम के लिए 850 वर्ग फीट) है। क्यूपर्टिनो नगरपालिका संहिता § 19.112।',coverage:'800 वर्ग फीट से बड़े कस्टम ADU पर क्यूपर्टिनो का 45% भूखंड कवरेज नियम लागू होता है।'}
+    };
+    // These references make it easy for later functions to find the controls and drawing.
+    const byId = id => document.getElementById(id);
+    const canvas = byId('lotCanvas');
+    const ctx = canvas.getContext('2d');
+    let aduBoxes = [];
+    let draggedIndex = -1;
+    let dragOffset = { x:0, y:0 };
+    let currentPlacementValid = true;
+    let currentLanguage = 'en';
+    // This remembers which neighborhood example is active so the button and progress stay in sync.
+    let selectedNeighborhoodPreset = null;
+    // These values remember completed steps while letting later edits send the user back to Step 2.
+    let progressCompletedCount = 0;
+    let progressActiveStep = 0;
+    let stepTwoEditTimer = null;
+    let stepTwoIsBeingEdited = false;
+    let lotBounds = { left:70, top:92, right:690, bottom:442 };
+    // This function reads current form values and returns safe numeric values for calculations.
+    function getInputs() {
+      return { width:Number(byId('lotWidth').value), depth:Number(byId('lotDepth').value), house:Number(byId('houseArea').value), customArea:Number(byId('customArea').value), zone:byId('zone').value, areaZone:byId('areaZone').value, hoa:byId('hoa').checked, config:byId('configuration').value };
+    }
+    // This table gives Step 3 one short, translated note for the most relevant selected condition.
+    const step3Notes = {
+      en:{two:'For the two-ADU option, ask Planning how AB 956’s provisions and the January 1, 2027 effective date apply to your parcel.',fairgrove:'For Fairgrove Eichler homes, ask about single-story design guidance and privacy-friendly window placement.',hillside:'For hillside lots, ask about slope stability, wildfire clearance, and fire-truck access.',hoa:'Ask how California Civil Code § 4751 limits HOA bans on qualifying ADUs; reasonable design and construction rules may still apply.'},
+      zh:{two:'选择两栋 ADU 方案时，请向规划部门确认 AB 956 规定及 2027 年 1 月 1 日生效日期如何适用于您的地块。',fairgrove:'对于 Fairgrove Eichler 住宅，请询问单层设计指南和保护隐私的窗户位置。',hillside:'对于山坡地块，请询问坡地稳定性、野火防护空间和消防车辆通行要求。',hoa:'请询问加州民法 § 4751 如何限制 HOA 禁止符合条件的 ADU；合理的设计和施工规定仍可能适用。'},
+      hi:{two:'दो ADU विकल्प के लिए, योजना विभाग से पूछें कि AB 956 के प्रावधान और 1 जनवरी 2027 की प्रभावी तारीख आपके भूखंड पर कैसे लागू होते हैं।',fairgrove:'फेयरग्रोव आइक्लर घरों के लिए, एक-मंज़िला डिज़ाइन मार्गदर्शन और गोपनीयता-अनुकूल खिड़कियों के बारे में पूछें।',hillside:'पहाड़ी भूखंडों के लिए, ढलान स्थिरता, जंगल की आग से सुरक्षा और दमकल वाहन की पहुँच के बारे में पूछें।',hoa:'पूछें कि कैलिफ़ोर्निया सिविल कोड § 4751 योग्य ADU पर HOA के प्रतिबंधों को कैसे सीमित करता है; उचित डिज़ाइन और निर्माण नियम फिर भी लागू हो सकते हैं।'}
+    };
+    // These translated talking points turn the planner appointment into a short, practical conversation guide.
+    const plannerTalkingPoints = {
+      en:{title:'What to Ask the City Planner (Your Talking Points):',first:'1. “Can you confirm my 4-foot side and rear setbacks and explain the City impact-fee exemption for ADUs under 750 sq. ft.? Is that separate from the 800 sq. ft. streamlined exemption?”',fairgrove:'2. “Since my home is in the Fairgrove Eichler Overlay, can you confirm the 16-foot single-story height limit and window privacy guidelines?”',hillside:'2. “Since my property is in the Hillside Zone, do I need any extra slope, drainage, or fire-truck turnaround clearance?”',two:'2. “Under California’s AB 956, can you confirm the spacing required between my two detached ADUs on this lot?”',standard:'2. “Does my lot have any underground utility easements or protected heritage trees near the back yard?”',hoa:'3. “Can you share the city’s standard letter explaining how California Civil Code § 4751 limits my HOA’s ADU restrictions?”',plans:'3. “Which of Cupertino’s pre-approved ADU floor plans fit my lot dimensions for faster 60-day ministerial approval?”'},
+      zh:{title:'可以向市规划人员咨询什么（沟通要点）：',first:'1. “您能确认我侧面和后方的 4 英尺退距，并说明 750 平方英尺以下 ADU 的市级影响费豁免吗？这是否与 800 平方英尺的简化审批豁免不同？”',fairgrove:'2. “我的房屋位于 Fairgrove Eichler 设计叠加区，您能确认 16 英尺单层高度限制和窗户隐私指南吗？”',hillside:'2. “我的房产位于山坡区，是否需要满足额外的坡地、排水或消防车辆掉头空间要求？”',two:'2. “根据加州 AB 956，您能确认这块地上两栋独立 ADU 之间所需的间距吗？”',standard:'2. “我的后院附近是否有地下公用设施地役权或受保护的古树？”',hoa:'3. “您能提供市政府的标准说明，解释加州民法 § 4751 如何限制 HOA 对 ADU 的限制吗？”',plans:'3. “库比蒂诺哪些预先批准的 ADU 平面图适合我的地块尺寸，并可能适用较快的 60 天行政审批流程？”'},
+      hi:{title:'शहर के योजना अधिकारी से क्या पूछें (बातचीत के मुख्य प्रश्न):',first:'1. “क्या आप मेरे किनारे और पीछे के 4-फुट सेटबैक की पुष्टि कर सकते हैं और 750 वर्ग फीट से छोटे ADU के शहर के प्रभाव-शुल्क छूट के बारे में बता सकते हैं? क्या यह 800 वर्ग फीट वाली तेज़ प्रक्रिया की छूट से अलग है?”',fairgrove:'2. “मेरा घर फेयरग्रोव आइक्लर ओवरले में है। क्या आप 16-फुट एक-मंज़िला ऊँचाई सीमा और खिड़की गोपनीयता दिशानिर्देशों की पुष्टि कर सकते हैं?”',hillside:'2. “मेरी संपत्ति पहाड़ी क्षेत्र में है। क्या ढलान, जल निकासी या दमकल वाहन के मुड़ने के लिए अतिरिक्त जगह चाहिए?”',two:'2. “कैलिफ़ोर्निया AB 956 के तहत, क्या आप इस भूखंड पर मेरे दो अलग ADU के बीच आवश्यक दूरी की पुष्टि कर सकते हैं?”',standard:'2. “क्या मेरे पिछवाड़े के पास कोई भूमिगत उपयोगिता सुगमता-अधिकार या संरक्षित विरासत वृक्ष हैं?”',hoa:'3. “क्या आप शहर का मानक पत्र साझा कर सकते हैं जो बताए कि कैलिफ़ोर्निया सिविल कोड § 4751 मेरे HOA के ADU प्रतिबंधों को कैसे सीमित करता है?”',plans:'3. “क्यूपर्टिनो की कौन-सी पूर्व-अनुमोदित ADU योजना मेरे भूखंड के माप में फिट होती है और तेज़ 60-दिन की मंत्रीस्तरीय स्वीकृति प्रक्रिया के लिए उपयुक्त है?”'}
+    };
+    // This priority selects one useful note if more than one condition applies to the property.
+    function getStep3Note(language) {
+      const x=getInputs();
+      const noteKey=x.config==='two'?'two':x.zone==='fairgrove'?'fairgrove':x.zone==='hillside'?'hillside':x.hoa?'hoa':null;
+      return noteKey?step3Notes[language][noteKey]:'';
+    }
+    // This picks one translated question for each of the two choices that depend on the user's property.
+    function getPlannerQuestions(language) {
+      const x=getInputs(),copy=plannerTalkingPoints[language];
+      const second=x.zone==='fairgrove'?'fairgrove':x.zone==='hillside'?'hillside':x.config==='two'?'two':'standard';
+      return [copy.first,copy[second],x.hoa?copy.hoa:copy.plans];
+    }
+    // This redraws the same five steps, adding only the input-specific note beneath Step 3.
+    function renderActionSteps() {
+      const content=translations[currentLanguage];
+      byId('actionSteps').replaceChildren(...content.steps.map((step,index)=>{
+        const li=document.createElement('li');
+        if(index===2){
+          const body=document.createElement('div');
+          body.textContent=step;
+          const note=getStep3Note(currentLanguage);
+          if(note){const noteLine=document.createElement('p');noteLine.textContent=`• ${note}`;body.append(noteLine);}
+          const points=plannerTalkingPoints[currentLanguage],box=document.createElement('fieldset'),title=document.createElement('legend'),list=document.createElement('ul');
+          title.textContent=points.title;
+          getPlannerQuestions(currentLanguage).forEach(question=>{const item=document.createElement('li');item.textContent=question;list.append(item);});
+          box.append(title,list);body.append(box);li.append(body);
+        }else li.textContent=step;
+        return li;
+      }));
+    }
+    // This copy table localizes the assistant's controls, starter prompts, confidence label, and fallback.
+    const assistantCopy = {
+      en:{title:'Ask the Cupertino ADU Assistant',intro:'Ask a question in English, Mandarin, or Hindi. This offline helper matches your words to a curated answer; it does not make legal decisions.',inputLabel:'Your question',placeholder:'Type a question about Cupertino ADUs',ask:'Find an answer',match:'{percent}% text match · curated answer',disclaimer:'Answers are fixed and source-linked. Text similarity is not a probability or an eligibility decision; confirm current requirements with Cupertino Planning.',starters:['Can my HOA stop me?','How do I avoid city impact fees?','What is the 2027 two-ADU law?','What are the rules for Fairgrove Eichlers?'],fallback:'I could not find a strong match in this small answer library. For parcel-specific guidance, contact the Cupertino Planning Division at (408) 777-3308 or planning@cupertino.gov. You can also visit the City’s Planning page.',contact:'Cupertino Planning Division contact page',empty:'Type a question or choose a starter question first.'},
+      zh:{title:'询问库比蒂诺 ADU 助手',intro:'可用中文、英文或印地语提问。此离线工具会将您的用词与精选答案进行匹配；它不会作出法律决定。',inputLabel:'您的问题',placeholder:'输入有关库比蒂诺 ADU 的问题',ask:'查找答案',match:'{percent}% 文本匹配 · 精选答案',disclaimer:'答案为预先编写并附有来源。文本相似度不是概率，也不是资格决定；请向库比蒂诺规划部门确认现行要求。',starters:['HOA 可以阻止我建 ADU 吗？','怎样避免市级影响费？','2027 年双 ADU 法规是什么？','Fairgrove Eichler 有哪些规定？'],fallback:'在这份有限的答案库中未找到高度匹配的答案。如需地块专属指导，请联系库比蒂诺规划部门：(408) 777-3308 或 planning@cupertino.gov。也可访问市政府规划网页。',contact:'库比蒂诺规划部门联系网页',empty:'请输入问题，或先选择一个示例问题。'},
+      hi:{title:'क्यूपर्टिनो ADU सहायक से पूछें',intro:'अंग्रेज़ी, मंदारिन या हिंदी में प्रश्न पूछें। यह ऑफलाइन सहायक आपके शब्दों को चुने हुए उत्तरों से मिलाता है; यह कानूनी निर्णय नहीं देता।',inputLabel:'आपका प्रश्न',placeholder:'क्यूपर्टिनो ADU के बारे में प्रश्न लिखें',ask:'उत्तर खोजें',match:'{percent}% शब्द-मिलान · चुना हुआ उत्तर',disclaimer:'उत्तर पहले से लिखे गए हैं और स्रोतों से जुड़े हैं। शब्द-मिलान संभावना नहीं है और पात्रता का निर्णय नहीं है; मौजूदा आवश्यकताओं की पुष्टि क्यूपर्टिनो योजना विभाग से करें।',starters:['क्या मेरा HOA मुझे रोक सकता है?','शहर के प्रभाव शुल्क से कैसे बचें?','2027 का दो-ADU कानून क्या है?','फेयरग्रोव आइक्लर के नियम क्या हैं?'],fallback:'इस छोटी उत्तर-सूची में अच्छा मेल नहीं मिला। अपने भूखंड के बारे में मार्गदर्शन के लिए क्यूपर्टिनो योजना विभाग से (408) 777-3308 या planning@cupertino.gov पर संपर्क करें। शहर का योजना पृष्ठ भी देखें।',contact:'क्यूपर्टिनो योजना विभाग संपर्क पृष्ठ',empty:'पहले प्रश्न लिखें या सुझाए गए प्रश्नों में से एक चुनें।'}
+    };
+    // This curated library contains 17 fixed answers and their matching vocabulary in three languages.
+    const assistantKnowledge = [
+      {id:'setbacks',terms:{en:'4 foot four foot side rear setbacks setback line ADU detached property edge distance boundary clearance property-line setback',zh:'四英尺 侧面 后方 退距 边界 ADU 独立 小屋',hi:'चार फुट किनारा पीछे सेटबैक दूरी सीमा ADU अलग घर'},answer:{en:'Cupertino allows certain detached ADUs of 800 sq. ft. or less to use 4-foot side and rear setbacks. Front-yard rules, fire and life-safety needs, easements, and parcel-specific standards can still apply; verify your address with Planning.',zh:'库比蒂诺允许某些不超过 800 平方英尺的独立 ADU 使用侧面和后方 4 英尺退距。前院规定、消防与生命安全要求、地役权及地块专属标准仍可能适用；请向规划部门核实地址。',hi:'क्यूपर्टिनो कुछ 800 वर्ग फीट या उससे छोटे अलग ADU को किनारे और पीछे 4-फुट सेटबैक की अनुमति देता है। सामने के यार्ड, अग्नि और जीवन-सुरक्षा, सुगमता-अधिकार और भूखंड-विशिष्ट नियम फिर भी लागू हो सकते हैं; योजना विभाग से अपने पते की पुष्टि करें।'},source:'Cupertino ADU Development Standards',url:'https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Residential-Planning/Accessory-Dwelling-Units/Development-Standards'},
+      {id:'fees',terms:{en:'impact fees avoid fee cost park storm drain school 750 800 exemption under below city fees cost waiver waived exempt charge charges impact-fee impact-fees',zh:'影响费 费用 公园 雨水 学校 750 800 豁免 怎样避免市级影响费',hi:'प्रभाव शुल्क फीस पार्क नाली स्कूल 750 800 छूट शहर के प्रभाव शुल्क से कैसे बचें'},answer:{en:'The City says ADUs under 750 sq. ft. do not incur park, storm-drain, or school impact fees. The 800 sq. ft. threshold is a separate streamlined size/coverage rule, not the impact-fee cutoff. Other permit or utility charges may apply.',zh:'市政府说明，低于 750 平方英尺的 ADU 不收取公园、雨水排水或学校影响费。800 平方英尺是另一项简化面积／覆盖率规定，并非影响费门槛。其他许可或公用事业费用仍可能适用。',hi:'शहर के अनुसार 750 वर्ग फीट से छोटे ADU पर पार्क, वर्षा-जल निकासी या स्कूल प्रभाव शुल्क नहीं लगता। 800 वर्ग फीट की सीमा अलग सुव्यवस्थित आकार/कवरेज नियम है, प्रभाव-शुल्क सीमा नहीं। अन्य परमिट या उपयोगिता शुल्क लग सकते हैं।'},source:'Cupertino ADU FAQ',url:'https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Planning-FAQ/Accessory-Dwelling-Units'},
+      {id:'size',terms:{en:'maximum max 1200 1000 850 square feet size studio one bedroom two bedroom multifamily single family cap limit square-footage',zh:'最大 上限 1200 1000 850 平方英尺 面积 单间 一卧 两卧 多户 单户',hi:'अधिकतम सीमा आकार वर्ग फीट स्टूडियो एक बेडरूम दो बेडरूम बहु परिवार एकल परिवार'},answer:{en:'Cupertino lists single-family ADUs up to 850 sq. ft. for a studio/one-bedroom and 1,000 sq. ft. for two or more bedrooms. The City’s ADU handout lists 1,200 sq. ft. for certain multifamily detached ADUs. The applicable limit depends on unit type and lot; ask Planning.',zh:'库比蒂诺列出的单户住宅 ADU 上限为：单间／一卧室 850 平方英尺，两间或以上卧室 1,000 平方英尺。市政府 ADU 资料列出某些多户住宅独立 ADU 上限为 1,200 平方英尺。具体上限取决于单元类型和地块；请咨询规划部门。',hi:'क्यूपर्टिनो के अनुसार एकल-परिवार ADU की सीमा स्टूडियो/एक-बेडरूम के लिए 850 वर्ग फीट और दो या अधिक बेडरूम के लिए 1,000 वर्ग फीट है। शहर की ADU जानकारी कुछ बहु-परिवार अलग ADU के लिए 1,200 वर्ग फीट बताती है। सही सीमा इकाई और भूखंड पर निर्भर है; योजना विभाग से पूछें।'},source:'Cupertino ADU standards and information sheet',url:'https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Residential-Planning/Accessory-Dwelling-Units'},
+      {id:'hoa',terms:{en:'HOA homeowners association stop ban prohibit restriction CC R CCR covenant Civil Code 4751 association rules deed restrictions',zh:'HOA 业主协会 阻止 禁止 限制 民法 4751 HOA 可以阻止我建 ADU 吗',hi:'HOA रोक प्रतिबंध निषेध सिविल कोड 4751 क्या मेरा HOA मुझे रोक सकता है'},answer:{en:'California Civil Code § 4751 makes HOA restrictions void when they effectively prohibit or unreasonably restrict a qualifying ADU/JADU on a single-family lot. Reasonable rules can remain, and the project still must meet applicable safety and objective standards.',zh:'加州民法 § 4751 规定，对于符合条件的单户住宅地块 ADU／JADU，如果 HOA 限制实际上禁止或不合理限制建造或使用，该限制无效。合理规定仍可能适用，项目仍须符合适用的安全和客观标准。',hi:'कैलिफ़ोर्निया सिविल कोड § 4751 के तहत, एकल-परिवार भूखंड पर योग्य ADU/JADU को प्रभावी रूप से रोकने या अनुचित रूप से सीमित करने वाले HOA नियम अमान्य हैं। उचित नियम रह सकते हैं और परियोजना को लागू सुरक्षा तथा वस्तुनिष्ठ मानक पूरे करने होंगे।'},source:'California Department of Real Estate, 2026 Code Excerpts',url:'https://www.dre.ca.gov/files/pdf/relaw/excerpts.pdf'},
+      {id:'ab956',terms:{en:'AB 956 2027 two detached ADUs two unit effective January 1 spacing single family 2027 two-unit two-unit two-unit-rule second unit pair dual',zh:'AB 956 2027 两栋 两个 独立 ADU 生效 一月一日 单户 间距 2027 年双 ADU 法规是什么',hi:'AB 956 2027 दो अलग ADU प्रभावी जनवरी एकल परिवार दूरी 2027 का दो ADU कानून क्या है'},answer:{en:'AB 956 (Chapter 791, Statutes of 2026) takes effect January 1, 2027 and requires ministerial approval of up to two new detached ADUs on qualifying single-family lots. Site standards and eligibility still matter; ask Planning how it will apply to your parcel.',zh:'AB 956（2026 年法规第 791 章）于 2027 年 1 月 1 日生效，要求对符合条件的单户住宅地块上最多两栋新建独立 ADU 进行行政审批。地块标准和资格仍然重要；请咨询规划部门如何适用于您的地块。',hi:'AB 956 (2026 के कानूनों का अध्याय 791) 1 जनवरी 2027 से लागू होता है और योग्य एकल-परिवार भूखंडों पर अधिकतम दो नए अलग ADU की मंत्रीस्तरीय स्वीकृति आवश्यक करता है। स्थल मानक और पात्रता फिर भी मायने रखते हैं; अपने भूखंड के लिए योजना विभाग से पूछें।'},source:'AB 956, Chapter 791, Statutes of 2026',url:'https://leginfo.legislature.ca.gov/faces/billTextClient.xhtml?bill_id=202520260AB956'},
+      {id:'eichler',terms:{en:'Fairgrove Eichler overlay 16 foot single story height windows privacy design guidelines tall story height-limit height-limit window placement overlook',zh:'Fairgrove Eichler 费尔格罗夫 单层 16 英尺 高度 窗户 隐私 设计 指南 Fairgrove Eichler 有哪些规定',hi:'फेयरग्रोव आइक्लर ओवरले एक मंज़िला 16 फुट ऊंचाई खिड़की गोपनीयता डिज़ाइन दिशानिर्देश फेयरग्रोव आइक्लर के नियम क्या हैं'},answer:{en:'Cupertino’s ADU standards list a 16-foot maximum height for detached ADUs at or below 800 sq. ft.; Fairgrove’s R1-e district also points to Eichler design requirements and guidelines. Confirm parcel-specific height and privacy-window rules with Planning.',zh:'库比蒂诺 ADU 标准列出不超过 800 平方英尺的独立 ADU 最高 16 英尺；Fairgrove 的 R1-e 分区还涉及 Eichler 设计要求和指南。请向规划部门确认地块专属的高度和窗户隐私规定。',hi:'क्यूपर्टिनो ADU मानकों में 800 वर्ग फीट या छोटे अलग ADU की अधिकतम ऊँचाई 16 फीट है; फेयरग्रोव R1-e क्षेत्र में आइक्लर डिज़ाइन आवश्यकताएँ और दिशानिर्देश भी हैं। भूखंड-विशिष्ट ऊँचाई और खिड़की गोपनीयता नियम योजना विभाग से सत्यापित करें।'},source:'Cupertino ADU Standards and Eichler Design Handbook',url:'https://www.cupertino.gov/files/assets/city/v/1/departments/documents/community-development/planning/planning-maps-and-zoning-code/eichler-handbook.pdf'},
+      {id:'hillside',terms:{en:'hillside slope geotechnical drainage fire truck turnaround clearance access wildfire hillside-zone fire engine apparatus access defensible space',zh:'山坡 斜坡 地质 排水 消防车 掉头 净空 通行 野火',hi:'पहाड़ी ढलान भू-तकनीकी जल निकासी दमकल वाहन मोड़ पहुंच जंगल आग'},answer:{en:'Residential Hillside properties follow special slope-sensitive standards. Cupertino says geotechnical and arborist reports may be required, and setbacks depend on site conditions. Ask Planning and Fire staff about grading, drainage, and emergency access for your address.',zh:'住宅山坡区房产适用特别的坡地相关标准。库比蒂诺说明可能需要地质工程和树艺师报告，退距取决于现场情况。请规划部门和消防人员针对您的地址确认土方、排水和紧急通行要求。',hi:'आवासीय पहाड़ी संपत्तियों पर ढलान-संबंधी विशेष मानक लागू होते हैं। क्यूपर्टिनो के अनुसार भू-तकनीकी और वृक्ष विशेषज्ञ रिपोर्ट की आवश्यकता हो सकती है तथा सेटबैक स्थल पर निर्भर करते हैं। अपने पते के लिए मिट्टी कार्य, जल निकासी और आपातकालीन पहुँच की पुष्टि योजना और अग्निशमन कर्मचारियों से करें।'},source:'Cupertino Residential Hillside Development',url:'https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Residential-Planning/Residential-Hillside-Development'},
+      {id:'parking',terms:{en:'parking transit public transportation half mile Apple Park exemption proximity stop commute car cars vehicle driveway street-space parking-exemption bus train',zh:'停车 公共交通 半英里 Apple Park 苹果园 免除 站点',hi:'पार्किंग सार्वजनिक परिवहन आधा मील Apple Park छूट स्टॉप'},answer:{en:'Cupertino lists a parking exemption for an ADU within one-half mile of a public transit stop. Apple Park itself does not automatically establish that your home qualifies; check the actual transit stop and parcel distance with Planning.',zh:'库比蒂诺列出的停车豁免条件之一是 ADU 距公共交通站点半英里以内。仅因靠近 Apple Park 并不自动符合条件；请向规划部门核实实际交通站点和地块距离。',hi:'क्यूपर्टिनो ADU को सार्वजनिक परिवहन स्टॉप से आधे मील के भीतर होने पर पार्किंग छूट सूचीबद्ध करता है। केवल Apple Park के पास होना पात्रता साबित नहीं करता; योजना विभाग से वास्तविक स्टॉप और भूखंड की दूरी जाँचें।'},source:'Cupertino ADU Development Standards',url:'https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Residential-Planning/Accessory-Dwelling-Units/Development-Standards'},
+      {id:'panel',terms:{en:'100 amp 200 amp electrical panel upgrade cost price $3500 $6000 electric service electrical amps amperage breaker service-upgrade panel-upgrade',zh:'100 安培 200 安培 电气 配电箱 升级 费用 价格',hi:'100 amp 200 amp बिजली पैनल अपग्रेड खर्च कीमत'},answer:{en:'A 100A-to-200A panel upgrade estimate of about $3,500–$6,000 is only a rough project-planning range, not a Cupertino fee or verified quote. Cost depends on the panel, service, utility work, and permit scope; get a written estimate from a licensed electrician and confirm permits with the City.',zh:'将 100A 配电箱升级为 200A 的约 3,500 至 6,000 美元仅是粗略规划范围，不是库比蒂诺收费或经核实的报价。费用取决于配电箱、电力服务、公用事业施工和许可范围；请向持证电工索取书面报价，并向市政府确认许可。',hi:'100A से 200A पैनल अपग्रेड के लिए लगभग $3,500–$6,000 केवल मोटा योजना अनुमान है, क्यूपर्टिनो शुल्क या सत्यापित कोट नहीं। लागत पैनल, सेवा, उपयोगिता कार्य और परमिट पर निर्भर है; लाइसेंसधारी इलेक्ट्रीशियन से लिखित अनुमान लें और शहर से परमिट की पुष्टि करें।'},source:'Cupertino Building Division FAQ (permits; no official price quote)',url:'https://www.cupertino.gov/Your-City/Departments/Community-Development/Building/Building-Division-FAQ'},
+      {id:'timeline',terms:{en:'60 day 60-day timeline approval ministerial review clock complete application permit timeline days deadline processing review application-permit',zh:'60 天 期限 审批 行政 完整 申请 许可 时间',hi:'60 दिन समय सीमा स्वीकृति मंत्रीस्तरीय समीक्षा पूर्ण आवेदन परमिट'},answer:{en:'State ADU law generally sets a 60-day decision period for a complete qualifying application. The clock is tied to a complete application and statutory exceptions can apply; it is not a promise that construction permits or utility work finish in 60 days.',zh:'州 ADU 法通常为符合条件的完整申请设定 60 天决定期限。期限从完整申请起算，并可能适用法定例外；这不代表施工许可或公用事业工程一定在 60 天内完成。',hi:'राज्य ADU कानून आम तौर पर योग्य पूर्ण आवेदन पर निर्णय के लिए 60 दिन की अवधि तय करता है। समय-सीमा पूर्ण आवेदन से जुड़ी है और कानूनी अपवाद लागू हो सकते हैं; इसका अर्थ यह नहीं कि निर्माण परमिट या उपयोगिता कार्य 60 दिनों में पूरे होंगे।'},source:'California HCD ADU Handbook, March 2026',url:'https://www.hcd.ca.gov/sites/default/files/docs/policy-and-research/adu-handbook-update.pdf'},
+      {id:'seniors',terms:{en:'senior older aging in place caregiver parents multigenerational family live nearby downsizing elder elderly parent accessibility care',zh:'长者 老人 安居养老 照护 父母 多代同堂 住附近 缩小住房',hi:'वरिष्ठ बुजुर्ग उम्र के साथ घर में रहना देखभाल माता-पिता परिवार पास छोटा घर'},answer:{en:'An ADU can give an older adult a smaller, nearby home while family remains close, or provide space for a caregiver. Whether it works depends on accessibility, privacy, budget, and the household’s needs; this is a housing option, not a City eligibility determination.',zh:'ADU 可为长者提供较小且靠近家人的住所，也可为护理人员提供空间。是否合适取决于无障碍设计、隐私、预算和家庭需求；这是一种住房选择，并非市政府资格认定。',hi:'ADU किसी वरिष्ठ व्यक्ति को परिवार के पास छोटा घर दे सकता है या देखभालकर्ता के लिए जगह बना सकता है। उपयुक्तता पहुँच-सुगमता, निजता, बजट और परिवार की ज़रूरतों पर निर्भर है; यह आवास विकल्प है, शहर का पात्रता निर्णय नहीं।'},source:'Cupertino Housing Element and ADU resources',url:'https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Residential-Planning/Accessory-Dwelling-Units'},
+      {id:'teachers',terms:{en:'teacher local educator attainable affordable housing rent income teacher housing workforce educator rental affordability',zh:'教师 本地 教育工作者 可负担 住房 租金',hi:'शिक्षक स्थानीय शिक्षक किफ़ायती आवास किराया'},answer:{en:'An ADU may add a rental home that could be suitable for a local teacher, but rent and affordability are not guaranteed. Compare expected rent with total construction, financing, maintenance, taxes, and vacancy costs before deciding.',zh:'ADU 可增加出租住房，可能适合本地教师，但租金和可负担性无法保证。决定前请将预期租金与建造、融资、维护、税费和空置成本一并比较。',hi:'ADU किराये के लिए एक घर जोड़ सकता है जो स्थानीय शिक्षक के लिए उपयुक्त हो सकता है, लेकिन किराया और किफ़ायती होना निश्चित नहीं है। निर्णय से पहले अनुमानित किराये की तुलना निर्माण, वित्तपोषण, रखरखाव, कर और खाली रहने की लागत से करें।'},source:'Cupertino Housing Element',url:'https://www.cupertino.gov/files/assets/city/v/1/departments/documents/community-development/planning/major-projects/housing-element-update/adoption-draft-housing-element-may-14-2024.pdf'},
+      {id:'plans',terms:{en:'pre-approved preapproved plans floor plan free design faster expedite Cupertino approved vendor blueprint plan-set',zh:'预先批准 预批准 方案 平面图 免费 设计 加快 库比蒂诺',hi:'पूर्व अनुमोदित योजना नक्शा मुफ्त डिज़ाइन तेज़ क्यूपर्टिनो'},answer:{en:'Cupertino publishes pre-approved ADU plan sets and participating vendors. Check the City property search to see whether your parcel qualifies; pre-approved plans still need site-specific review and permits.',zh:'库比蒂诺公布预先批准的 ADU 平面图和参与供应商。请使用市政府房产查询确认地块是否符合条件；预先批准的方案仍需进行地块专属审查并取得许可。',hi:'क्यूपर्टिनो पूर्व-अनुमोदित ADU योजनाएँ और भाग लेने वाले विक्रेता प्रकाशित करता है। अपने भूखंड की पात्रता के लिए शहर की संपत्ति खोज जाँचें; पूर्व-अनुमोदित योजना को भी स्थल-विशिष्ट समीक्षा और परमिट चाहिए।'},source:'Cupertino Pre-Approved ADU Plans',url:'https://www.cupertino.gov/aduplans'},
+      {id:'coverage',terms:{en:'lot coverage FAR floor area ratio 45 percent 800 exemption open space coverage limit lot-coverage floor-area-ratio building-coverage',zh:'地块覆盖率 FAR 容积率 45% 800 豁免 开放空间',hi:'भूखंड कवरेज FAR फ्लोर एरिया रेशियो 45 प्रतिशत 800 छूट खुली जगह'},answer:{en:'Cupertino says ADUs at or below 800 sq. ft. are exempt from lot coverage, floor-area-ratio, and open-space limits. Larger ADUs are subject to those standards. This is separate from the under-750-sq.-ft. impact-fee exemption.',zh:'库比蒂诺说明，不超过 800 平方英尺的 ADU 可豁免地块覆盖率、容积率和开放空间限制。较大的 ADU 受这些标准约束。这与低于 750 平方英尺的影响费豁免不同。',hi:'क्यूपर्टिनो के अनुसार 800 वर्ग फीट या छोटे ADU को भूखंड कवरेज, FAR और खुली जगह की सीमाओं से छूट है। बड़े ADU पर ये मानक लागू होते हैं। यह 750 वर्ग फीट से छोटे ADU की प्रभाव-शुल्क छूट से अलग है।'},source:'Cupertino ADU Development Standards',url:'https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Residential-Planning/Accessory-Dwelling-Units/Development-Standards'},
+      {id:'trees',terms:{en:'underground utility easement trees protected heritage backyard utilities lines arborist service locate underground line power-water sewer heritage-tree',zh:'地下 公用设施 地役权 树木 受保护 古树 后院 管线 树艺师',hi:'भूमिगत उपयोगिता सुगमता अधिकार पेड़ संरक्षित विरासत पिछवाड़ा लाइनें वृक्ष विशेषज्ञ'},answer:{en:'Before choosing a location, check the parcel map/title report for recorded easements and ask utilities to identify service lines. Cupertino may require an arborist report in some cases. A site visit and City review are needed to confirm constraints.',zh:'选址前，请查看地块图／产权报告中的登记地役权，并请公用事业单位标明管线。某些情况下，库比蒂诺可能要求树艺师报告。需现场查看并由市政府审查才能确认限制。',hi:'स्थान चुनने से पहले भूखंड मानचित्र/टाइटल रिपोर्ट में दर्ज सुगमता-अधिकार देखें और उपयोगिता कंपनियों से सेवा लाइनें चिह्नित करने को कहें। कुछ मामलों में क्यूपर्टिनो वृक्ष विशेषज्ञ रिपोर्ट माँग सकता है। बाधाओं की पुष्टि के लिए स्थल निरीक्षण और शहर की समीक्षा आवश्यक है।'},source:'Cupertino Residential Hillside and ADU resources',url:'https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Residential-Planning/Accessory-Dwelling-Units'},
+      {id:'rental',terms:{en:'rent lease rental short term sell separately home unit occupancy ADU JADU monthly-rent rent-out landlord tenant lease-term separate-sale short-term-rental',zh:'出租 租赁 短租 单独出售 房屋 单元 居住 ADU JADU',hi:'किराया पट्टा अल्पकालिक अलग बेचना घर इकाई रहना ADU JADU'},answer:{en:'Cupertino says ADUs may be rented but not sold separately from the main home, and ADUs may not be used for short-term rental activity. JADUs have additional owner-occupancy rules; confirm the current rules for your unit type.',zh:'库比蒂诺说明，ADU 可以出租，但不能与主屋分开出售，也不能用于短期出租。JADU 另有业主自住规定；请确认适用于您单元类型的现行规定。',hi:'क्यूपर्टिनो के अनुसार ADU किराये पर दिया जा सकता है, लेकिन मुख्य घर से अलग बेचा नहीं जा सकता और अल्पकालिक किराये के लिए उपयोग नहीं किया जा सकता। JADU पर मालिक के रहने के अतिरिक्त नियम हैं; अपनी इकाई के वर्तमान नियम सत्यापित करें。'},source:'Cupertino ADU FAQ',url:'https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Planning-FAQ/Accessory-Dwelling-Units'},
+      {id:'getting-started',terms:{en:'start begin first step want an adu how to get an adu process steps get started first steps beginning',zh:'开始 入门 第一步 想建 ADU 如何申请 流程 步骤',hi:'शुरू शुरुआत पहला कदम ADU बनाना कैसे प्राप्त करें प्रक्रिया चरण'},answer:{en:'To get started on a Cupertino ADU: (1) check your lot size and setbacks in Steps 1–4 on this page, (2) book a free 15-minute virtual appointment with Cupertino Planning at (408) 777-3308 to verify utilities and trees, and (3) review Cupertino\'s pre-approved ADU floor plans to save design time and speed up 60-day ministerial approval.',zh:'开始办理库比蒂诺 ADU： (1) 在本页步骤 1–4 查看地块面积和退距；(2) 致电 (408) 777-3308，预约库比蒂诺规划部门免费的 15 分钟线上咨询，核实公用设施和树木情况；(3) 查看库比蒂诺预先批准的 ADU 平面图，以节省设计时间，并加快 60 天行政审批流程。',hi:'क्यूपर्टिनो ADU की शुरुआत के लिए: (1) इस पृष्ठ के चरण 1–4 में अपने भूखंड का आकार और सेटबैक जाँचें; (2) उपयोगिता लाइनों और पेड़ों की पुष्टि के लिए (408) 777-3308 पर क्यूपर्टिनो योजना विभाग के साथ 15 मिनट की निःशुल्क ऑनलाइन मुलाक़ात बुक करें; और (3) डिज़ाइन का समय बचाने तथा 60-दिन की मंत्रीस्तरीय स्वीकृति प्रक्रिया तेज़ करने के लिए क्यूपर्टिनो की पूर्व-अनुमोदित ADU योजनाएँ देखें।'},source:'Cupertino Accessory Dwelling Units information page',url:'https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Residential-Planning/Accessory-Dwelling-Units'}
+    ];
+    // This tokenizer supports ordinary words plus overlapping Chinese character pairs for offline matching.
+    function assistantTokenize(text) {
+      // These frequent question words add little topic meaning, so omit them before building the vectors.
+      const stopWords=new Set(['the','a','an','is','are','am','i','me','my','mine','you','your','we','our','can','could','would','should','do','does','did','how','what','when','where','who','why','which','for','to','of','and','or','in','on','at','with','from','by','about','this','that','these','those','it','be','have','has','had','will','shall','please','cupertino','adu','adus','home','homes','house','houses','build','building','make','there','any','some','as','under','over','into','than']);
+      const pieces=(text.normalize('NFKC').toLocaleLowerCase().match(/[\p{Script=Han}]+|[\p{L}\p{M}\p{N}]+/gu)||[]);
+      const tokens=[];
+      pieces.forEach(piece=>{
+        if(/^\p{Script=Han}+$/u.test(piece)){
+          const chars=Array.from(piece);
+          if(chars.length===1)tokens.push(chars[0]);
+          for(let i=0;i<chars.length-1;i++)tokens.push(chars[i]+chars[i+1]);
+        }else if(!/^\p{Script=Han}+$/u.test(piece)&&!stopWords.has(piece)){
+          // Reduce common English endings so plural and tense variants share one searchable root.
+          let normalized=piece;
+          if(normalized.length>3){
+            if(normalized.length>5&&normalized.endsWith('ing'))normalized=normalized.slice(0,-3);
+            else if(normalized.length>4&&normalized.endsWith('ed'))normalized=normalized.slice(0,-2);
+            else if(normalized.length>5&&['ches','shes','xes','zes','ses'].some(ending=>normalized.endsWith(ending)))normalized=normalized.slice(0,-2);
+            else if(normalized.endsWith('s'))normalized=normalized.slice(0,-1);
+          }
+          tokens.push(normalized);
+        }
+      });
+      return tokens;
+    }
+    // This builds document frequency and inverse-document-frequency weights once when the page loads.
+    function buildAssistantIndex(entries) {
+      const documents=entries.map(entry=>assistantTokenize(Object.values(entry.terms).join(' ')));
+      const frequency=new Map();
+      documents.forEach(tokens=>new Set(tokens).forEach(token=>frequency.set(token,(frequency.get(token)||0)+1)));
+      const idf=new Map([...frequency].map(([token,count])=>[token,Math.log((documents.length+1)/(count+1))+1]));
+      const vectors=documents.map(tokens=>assistantVector(tokens,idf));
+      return {idf,vectors};
+    }
+    // This converts word counts to TF-IDF weights, emphasizing terms that distinguish one answer from others.
+    function assistantVector(tokens,idf) {
+      const counts=new Map();tokens.forEach(token=>counts.set(token,(counts.get(token)||0)+1));
+      const vector=new Map(),total=tokens.length||1;
+      counts.forEach((count,token)=>{if(idf.has(token))vector.set(token,(count/total)*idf.get(token));});
+      return vector;
+    }
+    // This cosine scorer compares the question vector with every fixed answer document.
+    function assistantCosine(left,right) {
+      let dot=0,leftSquares=0,rightSquares=0;
+      left.forEach((value,key)=>{leftSquares+=value*value;dot+=value*(right.get(key)||0);});
+      right.forEach(value=>{rightSquares+=value*value;});
+      return leftSquares&&rightSquares?dot/(Math.sqrt(leftSquares)*Math.sqrt(rightSquares)):0;
+    }
+    // This fixed index contains no generated text and never sends a question over the network.
+    const assistantIndex=buildAssistantIndex(assistantKnowledge);
+    // This renders the language-specific labels and starter buttons while preserving a typed question.
+    function updateAssistantLanguage() {
+      const copy=assistantCopy[currentLanguage];
+      byId('assistantTitle').textContent=copy.title;byId('assistantIntro').textContent=copy.intro;
+      byId('assistantInputLabel').textContent=copy.inputLabel;byId('assistantQuestion').placeholder=copy.placeholder;
+      byId('assistantAsk').textContent=copy.ask;byId('assistantDisclaimer').textContent=copy.disclaimer;
+      byId('assistantStarters').replaceChildren(...copy.starters.map((text,index)=>{
+        const button=document.createElement('button');button.type='button';button.textContent=text;
+        button.addEventListener('click',()=>{byId('assistantQuestion').value=copy.starters[index];answerAssistantQuestion();});
+        return button;
+      }));
+      if(!byId('assistantAnswer').hidden&&byId('assistantQuestion').value.trim())answerAssistantQuestion();
+    }
+    // This finds the closest source-backed entry, or shows clear contact details when the match is weak.
+    function answerAssistantQuestion() {
+      const question=byId('assistantQuestion').value.trim(),copy=assistantCopy[currentLanguage];
+      const answerBox=byId('assistantAnswer'),match=byId('assistantMatch'),answerText=byId('assistantAnswerText'),source=byId('assistantSource');
+      answerBox.hidden=false;source.replaceChildren();
+      if(!question){match.textContent='';answerText.textContent=copy.empty;return;}
+      const query=assistantVector(assistantTokenize(question),assistantIndex.idf);
+      const ranked=assistantKnowledge.map((entry,index)=>({entry,score:assistantCosine(query,assistantIndex.vectors[index])})).sort((a,b)=>b.score-a.score);
+      const best=ranked[0];
+      if(!best||best.score<0.22){
+        match.textContent=currentLanguage==='en'?'No strong match':currentLanguage==='zh'?'没有可靠匹配':'कोई मज़बूत मेल नहीं';
+        answerText.textContent=copy.fallback;
+        const link=document.createElement('a');link.href='https://www.cupertino.gov/planning';link.target='_blank';link.rel='noopener';link.textContent=copy.contact;source.append(link);
+        return;
+      }
+      match.textContent=copy.match.replace('{percent}',String(Math.round(best.score*100)));
+      answerText.textContent=best.entry.answer[currentLanguage];
+      const link=document.createElement('a');link.href=best.entry.url;link.target='_blank';link.rel='noopener';link.textContent=best.entry.source;source.append(link);
+    }
+    // This form handler keeps the Q&A inside the page and does not use a server or external model.
+    byId('assistantForm').addEventListener('submit',event=>{event.preventDefault();answerAssistantQuestion();});
+    // This function describes the selected ADU footprint(s); two rectangles illustrate the requested pair.
+    // This function describes the selected unit footprint(s); two rectangles illustrate the requested pair.
+    function selectedUnits(config,customArea) {
+      if(config==='two')return [800,600];
+      if(config==='custom')return [Number.isFinite(customArea)&&customArea>0?customArea:740];
+      return [Number(config)];
+    }
+    // This applies the fitted linear equation in the same feature order used in train_model.py.
+    function predictMonthlyRent(squareFeet,bedrooms,locationScore) {
+      return rentModel.intercept+rentModel.sqftWeight*squareFeet+rentModel.bedsWeight*bedrooms+rentModel.locationWeight*locationScore;
+    }
+    // This pure-math check estimates the open backyard after the house, required clearances, and ADU footprint(s).
+    function aduFitsAvailableBackyard(units,width,depth,houseArea,housePosition) {
+      const availableWidth=width-8;
+      const houseWidth=Math.min(width*.72,Math.sqrt(houseArea));
+      const houseDepth=houseArea/houseWidth;
+      const houseRearPosition=Math.min(depth-4,Math.max(houseDepth+4,housePosition));
+      const availableDepth=depth-houseRearPosition-4-6;
+      if(availableWidth<=0||availableDepth<=0)return false;
+      const footprints=units.map(area=>{const unitWidth=Math.min(availableWidth,Math.sqrt(area));return {width:unitWidth,depth:area/unitWidth};});
+      if(footprints.length===1){const unit=footprints[0];return (unit.width<=availableWidth&&unit.depth<=availableDepth)||(unit.depth<=availableWidth&&unit.width<=availableDepth);}
+      // For two units, try both a side-by-side layout and a front-to-back layout, with rotations.
+      const first=footprints[0], second=footprints[1];
+      const directions=[unit=>({width:unit.width,depth:unit.depth}),unit=>({width:unit.depth,depth:unit.width})];
+      return directions.some(orientFirst=>directions.some(orientSecond=>{
+        const a=orientFirst(first),b=orientSecond(second);
+        const sideBySide=a.width+b.width<=availableWidth&&Math.max(a.depth,b.depth)<=availableDepth;
+        const frontToBack=Math.max(a.width,b.width)<=availableWidth&&a.depth+b.depth<=availableDepth;
+        return sideBySide||frontToBack;
+      }));
+    }
+    // This function updates the result cards and alerts whenever an input changes.
+    function updateResults(recenterADU=false) {
+      const x = getInputs(), lot = x.width*x.depth, units = selectedUnits(x.config,x.customArea), adu = units.reduce((a,b)=>a+b,0);
+      renderActionSteps();
+      const validLot = Number.isFinite(x.width)&&Number.isFinite(x.depth)&&x.width>0&&x.depth>0;
+      const validHouse = Number.isFinite(x.house)&&x.house>0;
+      const positiveDimensions = validLot&&validHouse;
+      const houseTooLarge = validLot&&validHouse&&x.house>=lot;
+      const customCopy=customSizeCopy[currentLanguage];
+      const customSizeValid=x.config!=='custom'||(Number.isFinite(x.customArea)&&x.customArea>=150&&x.customArea<=1200);
+      const coverage = validLot ? (x.house+adu)/lot*100 : 0;
+      byId('customSizeField').hidden=x.config!=='custom';
+      const text=translations[currentLanguage].ui;
+      byId('lotAreaResult').textContent = validLot?`${lot.toLocaleString()} ${text.sqft}`:'—';
+      byId('aduAreaResult').textContent = x.config==='custom'&&!customSizeValid?'—':`${adu.toLocaleString()} ${text.sqft}`;
+      byId('yardResult').textContent = positiveDimensions?`${Math.max(0,lot-x.house-adu).toLocaleString()} ${text.sqft} ${text.yardMath}`:'—';
+      byId('coverageResult').textContent = validLot&&validHouse?`${coverage.toFixed(1)}%`:'—';
+      const impact=impactCopy[currentLanguage];
+      byId('impactTitle').textContent=impact.title;
+      byId('impactRentLabel').textContent=impact.rentLabel;
+      byId('impactNote').textContent=impact.note;
+      byId('impactFees').innerHTML=x.config==='custom'&&!customSizeValid?'—':units.map((area,index)=>{
+        const unitName=units.length>1?`${impact.unit} ${index+1} (${area} ${impact.areaUnit})`:`${impact.unit} (${area} ${impact.areaUnit})`;
+        if(x.config==='custom'&&area===750)return `<p>${unitName}: ${impact.feeAt750}</p>`;
+        return area<750
+          ? `<span class="impact-badge">${unitName}: ${impact.feeFree}</span>`
+          : `<p>${unitName}: ${impact.feePaid}</p>`;
+      }).join('');
+      const rent=units.reduce((sum,area)=>{const range=illustrativeRentBySize[area]||{low:Math.round(2200*area/600),high:Math.round(2600*area/600)};return {low:sum.low+range.low,high:sum.high+range.high};},{low:0,high:0});
+      const money=value=>value.toLocaleString('en-US');
+      byId('impactRent').textContent=x.config==='custom'&&!customSizeValid?'—':`~$${money(rent.low)}–$${money(rent.high)}/mo`;
+      // These labels and model outputs are refreshed together so language changes stay complete.
+      const bedroomSelect=byId('bedroomCount');
+      byId('bedroomControl').hidden=x.config==='two';
+      byId('bedroomCountLabel').textContent=impact.bedrooms;
+      bedroomSelect.setAttribute('aria-label',impact.bedrooms);
+      [impact.studio,impact.oneBed,impact.twoBeds,impact.threeBeds].forEach((label,index)=>bedroomSelect.options[index].textContent=label);
+      byId('mlRentLabel').textContent=impact.mlRent;
+      byId('paybackLabel').textContent=impact.payback;
+      byId('modelCostNote').textContent=impact.costNote;
+      byId('modelDetailsSummary').textContent=impact.details;
+      byId('equationLabel').textContent=impact.equation;
+      byId('r2Label').textContent=impact.r2;
+      byId('modelExplanation').textContent=impact.explanation;
+      byId('modelDataNote').textContent=impact.dataNote;
+      const bedroomChoices=x.config==='two'?[2,0]:[Number(bedroomSelect.value)];
+      const locationScore=rentModel.locationScores[x.areaZone]||rentModel.locationScores.central;
+      const predictedMonthly=units.reduce((sum,area,index)=>sum+predictMonthlyRent(area,bedroomChoices[index]??bedroomChoices[0],locationScore),0);
+      const rentInputsValid=customSizeValid&&Number.isInteger(bedroomChoices[0])&&bedroomChoices[0]>=0&&bedroomChoices[0]<=3;
+      byId('mlRentValue').textContent=rentInputsValid?`$${money(Math.round(predictedMonthly))}/mo`:'—';
+      byId('paybackValue').textContent=rentInputsValid?`~${(adu*250/(predictedMonthly*12)).toFixed(1)} ${impact.years}`:'—';
+      byId('mlEquation').textContent=`${impact.rentTerm} = ${rentModel.intercept.toFixed(9)} + ${rentModel.sqftWeight.toFixed(9)} × ${impact.sqftTerm} + ${rentModel.bedsWeight.toFixed(9)} × ${impact.bedsTerm} + ${rentModel.locationWeight.toFixed(9)} × ${impact.locationTerm}`;
+      byId('mlR2').textContent=`${rentModel.r2.toFixed(9)} (${(rentModel.r2*100).toFixed(2)}%)`;
+      byId('locationScoreNote').textContent=`${impact.locationScore} ${locationScore} (${byId('areaZone').selectedOptions[0].textContent}).`;
+      const zh=currentLanguage==='zh', hi=currentLanguage==='hi';
+      const alertText = zh ? {
+        fair:'库比蒂诺本地分区说明 — Fairgrove Eichler：请向规划部门确认适用的 Eichler 设计指南，包括单层 16 英尺概念及保护隐私的窗户位置。这不是对此地块高度资格的确认。', hill:'库比蒂诺本地分区说明 — 住宅山坡区：坡地稳定性、野火防护空间及消防车掉头／通行条件可能影响选址，并可能要求大于示意图中的 4 英尺间距。', mv:'Monta Vista：社区名称本身不能确定分区。请在库比蒂诺分区地图核实地块，并向规划部门询问具体标准。', hoa:'HOA 信息：加州民法 § 4751 限制 HOA 对符合条件 ADU/JADU 的限制。AB 956 于 2026 年颁布；请核实其生效日期及适用性。HOA 仍可能规定合理的设计和施工细节。', exempt:'全州面积豁免：库比蒂诺公布指南称，面积不超过 800 平方英尺的 ADU 可豁免建筑覆盖率和 FAR 限制。仅因覆盖率超过 45% 不会自动拒绝符合条件的 ADU；请确认资格及计入的占地。', over:'覆盖率检查：简化估算超过 45%。不超过 800 平方英尺的 ADU 例外不会自动豁免较大的 ADU 或所有现有建筑。请规划部门按实际方案计算。', under:'简化覆盖率估算不超过 45%。这只是初步筛查，并非许可批准。', two:'双单元情景：此处显示用户要求的 800 + 600 平方英尺组合供讨论。请在依赖前确认 AB 956 生效日期、单位数量、面积、退距及市政府实施方式。'
+      } : hi ? {
+        fair:'क्यूपर्टिनो स्थानीय ज़ोनिंग टिप्पणी — फेयरग्रोव आइक्लर: लागू आइक्लर डिज़ाइन दिशानिर्देश, 16-फुट एक-मंज़िला अवधारणा और गोपनीयता-अनुकूल खिड़कियों की पुष्टि योजना विभाग से करें। यह इस पार्सल की ऊँचाई पात्रता की पुष्टि नहीं है।', hill:'क्यूपर्टिनो स्थानीय ज़ोनिंग टिप्पणी — आवासीय पहाड़ी क्षेत्र: ढलान स्थिरता, जंगल की आग से सुरक्षा और दमकल वाहन के मुड़ने/पहुँच की शर्तें स्थान तय करने को प्रभावित कर सकती हैं और सरल 4-फुट दूरी से अधिक माँग सकती हैं।', mv:'मोंटा विस्टा: पड़ोस का नाम ज़ोन तय नहीं करता। क्यूपर्टिनो ज़ोनिंग मानचित्र पर पार्सल सत्यापित करें और विशेष नियमों के लिए योजना विभाग से पूछें।', hoa:'HOA जानकारी: कैलिफ़ोर्निया सिविल कोड § 4751 योग्य ADU/JADU पर HOA प्रतिबंध सीमित करता है। AB 956 2026 में अधिनियमित हुआ; इसकी प्रभावी तारीख और लागू होने की पुष्टि करें। HOA उचित डिज़ाइन और निर्माण विवरण तय कर सकता है।', exempt:'राज्यव्यापी आकार छूट: क्यूपर्टिनो के प्रकाशित निर्देश के अनुसार 800 वर्ग फीट तक का ADU भूखंड कवरेज और FAR सीमा से छूट पा सकता है। केवल 45% से अधिक कवरेज होने पर योग्य ADU स्वतः अस्वीकृत नहीं होता; पात्रता और गिने जाने वाले आधार क्षेत्र की पुष्टि करें।', over:'कवरेज जाँच: सरल अनुमान 45% से अधिक है। 800 वर्ग फीट तक ADU का अपवाद बड़े ADU या हर मौजूदा इमारत को स्वतः छूट नहीं देता। वास्तविक योजना के लिए योजना विभाग से गणना कराएँ।', under:'सरल कवरेज अनुमान 45% या उससे कम है। यह प्रारंभिक जाँच है, अनुमति नहीं।', two:'दो इकाइयों का परिदृश्य: अनुरोधित 800 + 600 वर्ग फीट संयोजन चर्चा के लिए दिखाया गया है। भरोसा करने से पहले AB 956 की प्रभावी तारीख, इकाई सीमा, आकार, दूरी और शहर के कार्यान्वयन की पुष्टि करें।'
+      } : {
+        fair:'Cupertino Local Zoning Note — Fairgrove Eichler: Ask Planning which Eichler design guidance applies, including the requested 16-foot single-story concept and privacy-friendly window placement. This does not confirm a parcel-specific height entitlement.', hill:'Cupertino Local Zoning Note — Residential Hillside: Slope stability, wildfire defensible space, and fire-truck turnaround/access can affect siting and may require more than the simplified 4-foot sketch clearance.', mv:'Monta Vista: A neighborhood name alone does not establish the zoning district. Verify the parcel on Cupertino’s zoning map and ask Planning about site-specific standards.', hoa:'HOA information: California Civil Code § 4751 limits HOA restrictions on qualifying ADUs/JADUs. AB 956 was chaptered in 2026; check its effective date and applicability. HOA rules may still address reasonable design and construction details.', exempt:'Statewide size exemption: Cupertino’s published guidance says an ADU at or below 800 sq. ft. is exempt from lot coverage and FAR limits. Coverage above 45% alone does not reject a qualifying ADU; confirm eligibility and what footprint counts.', over:'Coverage check: The simplified estimate is above 45%. The ≤800 sq. ft. ADU exception does not automatically exempt a larger ADU or every existing structure. Ask Planning to calculate coverage for the actual plan.', under:'The simplified coverage estimate is at or below 45%. This is an early screen, not a permit approval.', two:'Two-unit scenario: The requested 800 + 600 sq. ft. pair is shown for discussion. Confirm AB 956’s effective date, unit limits, sizes, setbacks, and City implementation before relying on it.'
+      };
+      const alerts = [];
+      const validation=validationCopy[currentLanguage];
+      if(!positiveDimensions)alerts.push(`<div class="notice red" role="alert">${validation.positive}</div>`);
+      else if(houseTooLarge)alerts.push(`<div class="notice red" role="alert">${validation.house}</div>`);
+      else if(!customSizeValid)alerts.push(`<div class="notice red" role="alert">${customCopy.range}</div>`);
+      else if(!aduFitsAvailableBackyard(units,x.width,x.depth,x.house,Number(byId('houseDepth').value)))alerts.push(`<div class="notice red" role="alert">${validation.fit}</div>`);
+      if(x.config==='custom'&&x.customArea>1000)alerts.push(`<div class="notice red" role="alert">${customCopy.limit}</div>`);
+      if(x.config==='custom'&&x.customArea>800)alerts.push(`<div class="notice amber">${customCopy.coverage}</div>`);
+      if (x.zone === 'fairgrove') alerts.push(`<div class="notice amber">${alertText.fair}</div>`);
+      if (x.zone === 'hillside') alerts.push(`<div class="notice amber">${alertText.hill}</div>`);
+      if (x.zone === 'montavista') alerts.push(`<div class="notice amber">${alertText.mv}</div>`);
+      if (x.hoa) alerts.push(`<div class="notice green">${alertText.hoa}</div>`);
+      if(positiveDimensions&&!houseTooLarge&&customSizeValid){
+        if (coverage > 45 && units.some(area=>area<=800)) alerts.push(`<div class="notice green">${alertText.exempt}</div>`);
+        else if (coverage > 45) alerts.push(`<div class="notice amber">${alertText.over}</div>`);
+        else alerts.push(`<div class="notice blue">${alertText.under}</div>`);
+      }
+      if (x.config === 'two') alerts.push(`<div class="notice amber">${alertText.two}</div>`);
+      byId('alerts').innerHTML = alerts.join('');
+      if(positiveDimensions&&!houseTooLarge&&customSizeValid)syncCanvas(recenterADU);
+      else {ctx.clearRect(0,0,canvas.width,canvas.height);aduBoxes=[];const status=byId('placementStatus');status.textContent=houseTooLarge?validation.house:(!positiveDimensions?validation.positive:customCopy.range);status.className='notice red';}
+    }
+    // This function prepares lot-relative rectangles so the canvas responds to the actual lot proportions.
+    function syncCanvas(recenterADU=false) {
+      const x=getInputs(), units=selectedUnits(x.config,x.customArea), scale=Math.min(740/x.width,400/x.depth), lotW=x.width*scale, lotD=x.depth*scale;
+      const margin=(canvas.width-lotW)/2, top=82, front=top+lotD, houseW=Math.min(x.width*.72,Math.sqrt(Math.max(1,x.house)))*scale, houseD=Math.max(8,(x.house/Math.max(1,houseW/scale))*scale);
+      const houseRear=Math.min(x.depth-4,Math.max(houseD/scale+4,Number(byId('houseDepth').value)));
+      const house={x:margin+(lotW-houseW)/2,y:top+houseRear*scale-houseD,w:houseW,h:Math.min(houseD,Math.max(8,front-top-houseRear*scale+houseD-5))};
+      const boxSizes=units.map(area=>{const side=Math.sqrt(area);return {w:Math.min(x.width-8,side)*scale,h:Math.min(x.depth-8,area/Math.max(1,Math.min(x.width-8,side)))*scale};});
+      if (aduBoxes.length !== units.length) aduBoxes=boxSizes.map((b,i)=>({x:margin+(lotW-b.w)/2+(i-(units.length-1)/2)*Math.min(b.w+8,lotW/units.length),y:front-b.h-8*scale,w:b.w,h:b.h}));
+      aduBoxes=aduBoxes.map((b,i)=>({...b,w:boxSizes[i].w,h:boxSizes[i].h}));
+      // The slider asks for a new house position, so center cottages in the newly available rear yard.
+      if(recenterADU){
+        const left=margin+4*scale,right=margin+lotW-4*scale,rear=front-4*scale,houseGap=6*scale;
+        const yardTop=house.y+house.h+houseGap,yardWidth=right-left,yardDepth=rear-yardTop;
+        const orientations=boxSizes.map(box=>[{w:box.w,h:box.h},{w:box.h,h:box.w}]);
+        let centered=null;
+        if(boxSizes.length===1){
+          const size=orientations[0].find(box=>box.w<=yardWidth&&box.h<=yardDepth);
+          if(size)centered=[{...size,x:left+(yardWidth-size.w)/2,y:yardTop+(yardDepth-size.h)/2}];
+        } else if(boxSizes.length===2){
+          for(const first of orientations[0])for(const second of orientations[1]){
+            if(centered)continue;
+            if(first.w+second.w<=yardWidth&&Math.max(first.h,second.h)<=yardDepth){
+              const groupWidth=first.w+second.w,groupHeight=Math.max(first.h,second.h),startX=left+(yardWidth-groupWidth)/2,startY=yardTop+(yardDepth-groupHeight)/2;
+              centered=[{...first,x:startX,y:startY+(groupHeight-first.h)/2},{...second,x:startX+first.w,y:startY+(groupHeight-second.h)/2}];
+            } else if(Math.max(first.w,second.w)<=yardWidth&&first.h+second.h<=yardDepth){
+              const groupWidth=Math.max(first.w,second.w),groupHeight=first.h+second.h,startX=left+(yardWidth-groupWidth)/2,startY=yardTop+(yardDepth-groupHeight)/2;
+              centered=[{...first,x:startX+(groupWidth-first.w)/2,y:startY},{...second,x:startX+(groupWidth-second.w)/2,y:startY+first.h}];
+            }
+          }
+        }
+        if(centered)aduBoxes=centered;
+      }
+      lotBounds={left:margin,top,right:margin+lotW,bottom:front};
+      drawLot({x,units,scale,margin,top,lotW,lotD,front,house});
+      byId('backyardReadout').textContent=`${Math.round(Math.max(0,x.depth-houseRear))} ${translations[currentLanguage].ui.backyard}`;
+    }
+    // This function draws the parcel, four-foot guide, house, cottages, and current placement status.
+    function drawLot(d) {
+      const {x,units,scale,margin,top,lotW,lotD,front,house}=d;
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle='#edf5e8'; ctx.fillRect(margin,top,lotW,lotD);
+      ctx.strokeStyle='#102a43'; ctx.lineWidth=3; ctx.strokeRect(margin,top,lotW,lotD);
+      const setback=4*scale; ctx.setLineDash([9,7]); ctx.strokeStyle='#b42318'; ctx.lineWidth=2; ctx.strokeRect(margin+setback,top+setback,Math.max(0,lotW-setback*2),Math.max(0,lotD-setback*2)); ctx.setLineDash([]);
+      const text=translations[currentLanguage].ui;
+      ctx.fillStyle='#8b1e16'; ctx.font='bold 14px Arial'; ctx.fillText(text.setback,margin+setback+5,top+setback+18);
+      ctx.fillStyle='#536b7a'; ctx.font='bold 15px Arial'; ctx.fillText(text.street,margin,top-14);
+      ctx.fillStyle='#dbe5ec'; ctx.fillRect(house.x,house.y,house.w,house.h); ctx.strokeStyle='#173f5f'; ctx.lineWidth=2; ctx.strokeRect(house.x,house.y,house.w,house.h);
+      ctx.fillStyle='#102a43'; ctx.font='bold 15px Arial'; ctx.textAlign='center'; ctx.fillText(text.mainHouse,house.x+house.w/2,house.y+house.h/2);
+      let allValid=true, reason=text.valid;
+      aduBoxes.forEach((b,i)=>{
+        const nearSide=b.x < margin+setback || b.x+b.w > margin+lotW-setback;
+        const nearRear=b.y < top+setback || b.y+b.h > front-setback;
+        const overlaps=!(b.x+b.w+6*scale<=house.x || b.x>=house.x+house.w+6*scale || b.y+b.h+6*scale<=house.y || b.y>=house.y+house.h+6*scale);
+        const valid=!nearSide&&!nearRear&&!overlaps; allValid=allValid&&valid;
+        if (nearSide) reason=text.sideError;
+        else if (nearRear) reason=text.rearError;
+        else if (overlaps) reason=text.houseError;
+        ctx.fillStyle=valid?'#078657':'#c93026'; ctx.globalAlpha=.9; ctx.fillRect(b.x,b.y,b.w,b.h); ctx.globalAlpha=1; ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.strokeRect(b.x,b.y,b.w,b.h);
+        ctx.fillStyle='white'; ctx.font='bold 14px Arial'; ctx.textAlign='center'; ctx.fillText(units.length>1?`${text.aduLabel} ${i+1} • ${units[i]} sf`:`${text.aduLabel} • ${units[i]} sf`,b.x+b.w/2,b.y+b.h/2);
+      });
+      currentPlacementValid=allValid;
+      const physicallyFits=aduFitsAvailableBackyard(units,x.width,x.depth,x.house,Number(byId('houseDepth').value));
+      const status=byId('placementStatus');
+      status.textContent=physicallyFits?reason:validationCopy[currentLanguage].fit;
+      status.className=`notice ${physicallyFits&&allValid?'green':'red'}`;
+      ctx.textAlign='left';
+    }
+    // This function locates a pointer on a cottage so mouse and touch dragging feel natural.
+    function pointerPosition(event) {
+      const rect=canvas.getBoundingClientRect(); return {x:(event.clientX-rect.left)*canvas.width/rect.width,y:(event.clientY-rect.top)*canvas.height/rect.height};
+    }
+    // This handler begins dragging only when a pointer starts on one of the drawn cottage rectangles.
+    canvas.addEventListener('pointerdown',event=>{
+      const p=pointerPosition(event); draggedIndex=aduBoxes.findIndex(b=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h);
+      if(draggedIndex>=0){dragOffset={x:p.x-aduBoxes[draggedIndex].x,y:p.y-aduBoxes[draggedIndex].y};canvas.setPointerCapture(event.pointerId);}
+    });
+    // This handler moves the selected cottage and redraws its valid or invalid color in real time.
+    canvas.addEventListener('pointermove',event=>{if(draggedIndex<0)return;const p=pointerPosition(event),box=aduBoxes[draggedIndex];box.x=Math.max(lotBounds.left,Math.min(lotBounds.right-box.w,p.x-dragOffset.x));box.y=Math.max(lotBounds.top,Math.min(lotBounds.bottom-box.h,p.y-dragOffset.y));syncCanvas();});
+    // This handler stops the drag when the user releases the mouse or finger.
+    canvas.addEventListener('pointerup',()=>{if(draggedIndex>=0)completeStepFour();draggedIndex=-1;});
+    canvas.addEventListener('pointercancel',()=>{draggedIndex=-1;});
+    // This handler applies one of the sample properties to all relevant form controls.
+    document.querySelectorAll('[data-preset]').forEach(button=>button.addEventListener('click',()=>{
+      const p=presets[button.dataset.preset];
+      selectedNeighborhoodPreset=button.dataset.preset;
+      document.querySelectorAll('[data-preset]').forEach(presetButton=>presetButton.setAttribute('aria-pressed',String(presetButton===button)));
+      progressCompletedCount=Math.max(progressCompletedCount,1);progressActiveStep=1;
+      byId('lotWidth').value=p.width;byId('lotDepth').value=p.depth;byId('houseArea').value=p.house;byId('zone').value=p.zone;byId('areaZone').value=({rancho:'east',fairgrove:'north',montavista:'west'})[button.dataset.preset];byId('hoa').checked=p.hoa;byId('configuration').value='600';byId('bedroomCount').value='0';byId('houseDepth').value=button.dataset.preset==='montavista'?55:45;aduBoxes=[];updateResults();updateStepProgress();
+    }));
+    // These listeners keep calculations and the drawing synchronized with every input change.
+    // Editing any Step 2 choice makes it current; a short pause marks it complete, while later steps reset.
+    function noteStepTwoEdit() {
+      clearTimeout(stepTwoEditTimer);
+      stepTwoIsBeingEdited=true;
+      progressCompletedCount=1;
+      progressActiveStep=1;
+      updateStepProgress();
+      stepTwoEditTimer=setTimeout(()=>{
+        progressCompletedCount=Math.max(progressCompletedCount,2);
+        progressActiveStep=2;
+        stepTwoIsBeingEdited=false;
+        updateStepProgress();
+      },650);
+    }
+    ['lotWidth','lotDepth','houseArea','zone','areaZone','hoa','configuration','customArea'].forEach(id=>byId(id).addEventListener('input',()=>{if(['lotWidth','lotDepth','houseArea','configuration','customArea'].includes(id))aduBoxes=[];updateResults();noteStepTwoEdit();}));
+    // Bedroom-count changes affect the rent model in Step 3, not the property-input completion state.
+    byId('bedroomCount').addEventListener('input',()=>{updateResults();progressCompletedCount=Math.max(progressCompletedCount,2);progressActiveStep=2;updateStepProgress();});
+    // Changing the ADU size selector picks a sensible bedroom default; visitors can still adjust it.
+    byId('configuration').addEventListener('change',()=>{
+      const config=byId('configuration').value,area=config==='custom'?Number(byId('customArea').value):Number(config);
+      if(config!=='two')byId('bedroomCount').value=String(config==='600'?0:(config==='custom'?(area<600?0:area<850?1:2):2));
+      updateResults();noteStepTwoEdit();
+    });
+    // Clicking a Step 2 quick-fill button follows the same completion behavior as changing an input.
+    document.querySelectorAll('[data-size-preset]').forEach(button=>button.addEventListener('click',noteStepTwoEdit));
+    // This function switches the checklist to the chosen prepared translation.
+    // These headings and the welcome guide follow the selected page language without changing the app flow.
+    const stepHeadingCopy = {
+      en:{welcome:'Follow the 4 simple steps below to see if a backyard cottage fits your Cupertino lot—no technical knowledge needed.',step1:'Step 1: Pick a Cupertino Neighborhood Example (Optional)',step2:'Step 2: Enter Your Property & Cottage Idea',step3:'Step 3: Check Your Eligibility & ML Rent Estimate',step4:'Step 4: Test Placement in Your Yard & Follow Next Steps'},
+      zh:{welcome:'按照以下 4 个简单步骤，查看后院小屋是否适合您的库比蒂诺地块——无需任何技术知识。',step1:'步骤 1：选择一个库比蒂诺社区示例（可选）',step2:'步骤 2：填写您的房产信息与小屋构想',step3:'步骤 3：查看资格并了解机器学习租金估算',step4:'步骤 4：测试院内摆放并查看后续步骤'},
+      hi:{welcome:'नीचे दिए गए 4 आसान चरणों का पालन करके देखें कि पिछवाड़े का कॉटेज आपके क्यूपर्टिनो भूखंड पर फिट बैठता है या नहीं—किसी तकनीकी जानकारी की ज़रूरत नहीं।',step1:'चरण 1: क्यूपर्टिनो पड़ोस का उदाहरण चुनें (वैकल्पिक)',step2:'चरण 2: अपनी संपत्ति और कॉटेज का विचार दर्ज करें',step3:'चरण 3: पात्रता और ML किराया अनुमान देखें',step4:'चरण 4: अपने आँगन में स्थान जाँचें और अगले कदम देखें'}
+    };
+    // These translations keep the small progress label readable in all supported languages.
+    const progressCopy = {
+      en:{label:'{done} of 4 steps complete · Current: Step {current}',allDone:'4 of 4 steps complete',step:'Step {step}',current:'In progress',pending:'Not complete',completed:'✓ Complete',aria:'Four-step completion progress'},
+      zh:{label:'已完成 {done}/4 步 · 当前：第 {current} 步',allDone:'已完成全部 4 步',step:'第 {step} 步',current:'进行中',pending:'未完成',completed:'✓ 已完成',aria:'四步完成进度'},
+      hi:{label:'{done} / 4 चरण पूरे · अभी: चरण {current}',allDone:'सभी 4 चरण पूरे',step:'चरण {step}',current:'जारी है',pending:'पूरा नहीं',completed:'✓ पूरा',aria:'चार चरणों की पूर्णता प्रगति'}
+    };
+    // This function paints each progress marker using saved completion and current-step state.
+    function updateStepProgress() {
+      const headings=['preset-heading','inputs-heading','results-heading','sandbox-heading'];
+      const completedCount=progressCompletedCount;
+      const currentStep=progressActiveStep;
+      const bar=byId('stepProgress');
+      const copy=progressCopy[currentLanguage];
+      bar.value=completedCount;
+      bar.textContent=`${completedCount} of 4 steps complete`;
+      bar.setAttribute('aria-label',copy.aria);
+      byId('progressLabel').textContent=completedCount===4?copy.allDone:copy.label.replace('{done}',completedCount).replace('{current}',currentStep+1);
+      headings.forEach((heading,index)=>{
+        const item=byId(`progressStep${index+1}`), done=index<completedCount, current=index===currentStep&&completedCount<4;
+        item.classList.toggle('is-complete',done);
+        item.classList.toggle('is-current',current);
+        if(current)item.setAttribute('aria-current','step');else item.removeAttribute('aria-current');
+        item.querySelector('.step-dot').textContent=done?'✓':String(index+1);
+        item.querySelector('.step-name').textContent=copy.step.replace('{step}',index+1);
+        item.querySelector('.step-status').textContent=done?copy.completed:(current?copy.current:copy.pending);
+      });
+    }
+    function showLanguage(language) {
+      currentLanguage=language;
+      const content=translations[language], text=content.ui;
+      document.querySelectorAll('[data-i18n]').forEach(element=>{const key=element.dataset.i18n;if(text[key])element.textContent=text[key];});
+      const headings=stepHeadingCopy[language];
+      byId('welcomeGuide').textContent=headings.welcome;
+      byId('preset-heading').textContent=headings.step1;
+      byId('inputs-heading').textContent=headings.step2;
+      byId('results-heading').textContent=headings.step3;
+      byId('sandbox-heading').textContent=headings.step4;
+      const helper=sizeHelperTranslations[language];
+      byId('size-helper-title').textContent=helper.title;
+      byId('size-helper-tip').textContent=helper.tip;
+      document.querySelectorAll('[data-size-preset]').forEach(button=>{button.textContent=helper[button.dataset.sizePreset];});
+      const areaCopy=areaZoneTranslations[language];
+      byId('areaZoneLabel').textContent=areaCopy.label;
+      byId('areaZoneNote').textContent=areaCopy.note;
+      Array.from(byId('areaZone').options).forEach((option,index)=>{option.textContent=areaCopy.options[index];});
+      const optionKeys={zone:['zoneStandard','zoneFairgrove','zoneHillside','zoneMontaVista'],configuration:['adu600','adu800','adu1000','aduTwo']};
+      Object.entries(optionKeys).forEach(([selectId,keys])=>Array.from(byId(selectId).options).forEach((option,index)=>{option.textContent=text[keys[index]];}));
+      byId('configuration').options[4].textContent=customSizeCopy[language].option;
+      byId('customAreaLabel').textContent=customSizeCopy[language].label;
+      byId('translatedIntro').textContent=content.intro;
+      byId('sourceCitation').innerHTML=sourceCitations[language];
+      renderActionSteps();
+      document.title=text.title;
+      document.documentElement.lang=language==='zh'?'zh-Hans':language;
+      byId('lotCanvas').setAttribute('aria-label',text.sandboxTitle);
+      document.querySelectorAll('[data-language]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.language===language)));
+      updateAssistantLanguage();
+      updateResults();
+      updateStepProgress();
+    }
+    // These listeners select the checklist language without reloading the page.
+    document.querySelectorAll('[data-language]').forEach(button=>button.addEventListener('click',()=>showLanguage(button.dataset.language)));
+    // These sample buttons fill the requested width, depth, and house area without changing other choices.
+    const typicalSizes={small:{width:55,depth:100,house:1400},typical:{width:65,depth:100,house:1800},large:{width:75,depth:120,house:2400}};
+    document.querySelectorAll('[data-size-preset]').forEach(button=>button.addEventListener('click',()=>{
+      const sample=typicalSizes[button.dataset.sizePreset];
+      byId('lotWidth').value=sample.width;byId('lotDepth').value=sample.depth;byId('houseArea').value=sample.house;aduBoxes=[];updateResults();
+    }));
+    // This listener opens the browser's print dialog, where the user can print or save a PDF.
+    byId('printButton').addEventListener('click',()=>window.print());
+    // Scrolling updates which step is open; reaching Step 4 counts the first three as complete.
+    function updateProgressFromScroll() {
+      if(stepTwoIsBeingEdited)return;
+      const headings=['preset-heading','inputs-heading','results-heading','sandbox-heading'];
+      const readingLine=window.innerHeight*.4;
+      let visibleStep=0;
+      headings.forEach((id,index)=>{if(document.getElementById(id).getBoundingClientRect().top<=readingLine)visibleStep=index;});
+      progressActiveStep=visibleStep;
+      if(visibleStep===3)progressCompletedCount=Math.max(progressCompletedCount,3);
+      updateStepProgress();
+    }
+    // Dragging a cottage or changing the house position completes Step 4 and all earlier steps.
+    function completeStepFour() { progressCompletedCount=4;progressActiveStep=3;stepTwoIsBeingEdited=false;clearTimeout(stepTwoEditTimer);updateStepProgress(); }
+    byId('houseDepth').addEventListener('input',()=>{updateResults(true);completeStepFour();});
+    // These listeners keep the progress display synchronized with scrolling and window resizing.
+    window.addEventListener('scroll',updateProgressFromScroll,{passive:true});
+    window.addEventListener('resize',updateProgressFromScroll);
+    // These startup calls show a complete initial result and the English checklist on first open.
+    showLanguage('en');updateResults();
+  </script>
+</body>
+</html>
