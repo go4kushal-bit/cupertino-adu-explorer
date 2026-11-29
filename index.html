@@ -1,96 +1,120 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cupertino ADU &amp; Senior Housing Explorer</title>
-  <style>
-    /* This section sets the color palette and readable defaults used across the app. */
-    :root { --navy:#102a43; --navy2:#173f5f; --gold:#f2c14e; --green:#087f5b; --red:#b42318; --ink:#1b2733; --muted:#516273; --paper:#f5f7f8; --white:#fff; --line:#d6dee5; --amber:#fff1cc; }
-    * { box-sizing:border-box; }
-    body { margin:0; color:var(--ink); background:var(--paper); font:18px/1.55 Arial,Helvetica,sans-serif; }
-    button,input,select { font:inherit; }
-    button,select,input[type=number],input[type=range] { accent-color:var(--green); }
-    button { cursor:pointer; }
-    a { color:var(--navy2); }
-    .wrap { max-width:1180px; margin:auto; padding:24px; }
-    /* This section makes the header look civic and keeps its text easy to scan. */
-    header { color:white; background:var(--navy); border-bottom:7px solid var(--gold); padding:30px max(24px,calc((100% - 1132px)/2)); }
-    header h1 { margin:0 0 8px; font-size:clamp(2rem,4vw,3rem); line-height:1.15; }
-    header p { max-width:900px; margin:0; color:#e6eef5; font-size:1.1rem; }
-    .eyebrow { color:var(--gold); font-weight:bold; letter-spacing:.08em; text-transform:uppercase; }
-    /* These reusable panels create clear sections with strong contrast. */
-    .panel { background:var(--white); border:1px solid var(--line); border-radius:14px; padding:22px; margin:20px 0; box-shadow:0 3px 12px #102a4310; }
-    h2 { margin:0 0 14px; color:var(--navy); font-size:1.55rem; }
-    h3 { color:var(--navy); }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px; }
-    .presets { display:flex; flex-wrap:wrap; gap:12px; margin-top:15px; }
-    .preset, .primary, .secondary { border:0; border-radius:9px; padding:12px 16px; font-weight:bold; }
-    .preset { color:var(--navy); background:#fff7dd; border:2px solid var(--gold); }
-    .preset:hover,.preset:focus { background:var(--gold); }
-    /* A selected neighborhood preset stays highlighted after its values load into the form. */
-    .preset[aria-pressed="true"] { color:white; background:var(--green); border-color:var(--green); box-shadow:0 0 0 3px #087f5b33; }
-    .primary { color:white; background:var(--green); }
-    .secondary { color:var(--navy); background:#e8eef3; }
-    label { display:block; font-weight:bold; color:var(--navy); }
-    label small { display:block; font-weight:normal; color:var(--muted); }
-    input[type=number],select { display:block; width:100%; margin-top:5px; border:2px solid #aebdca; border-radius:8px; padding:10px; background:white; color:var(--ink); }
-    .choice { display:flex; align-items:center; gap:12px; padding:10px 0; }
-    .choice label { display:inline; }
-    .choice input { width:22px; height:22px; }
-    .metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; }
-    /* This progress area clearly separates finished steps from the current and upcoming steps. */
-    .step-progress { margin:0 0 20px; padding:14px; border:1px solid var(--line); border-radius:12px; background:white; }
-    .step-progress label { display:block; margin-bottom:8px; font-size:.95rem; }
-    .step-progress progress { display:block; width:100%; height:16px; margin-bottom:12px; accent-color:var(--green); }
-    .step-indicators { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:0; padding:0; list-style:none; }
-    .step-indicators li { min-width:0; text-align:center; color:var(--muted); font-size:.85rem; }
-    .step-dot { display:grid; place-items:center; width:30px; height:30px; margin:0 auto 4px; border:2px solid #9aa9b5; border-radius:50%; background:white; color:var(--navy); font-weight:bold; }
-    .step-indicators .is-current .step-dot { border-color:var(--navy2); background:#eaf2f8; }
-    .step-indicators .is-complete .step-dot { border-color:var(--green); background:var(--green); color:white; }
-    .step-indicators .is-complete .step-status { color:var(--green); font-weight:bold; }
-    .step-indicators .is-current .step-status { color:var(--navy); font-weight:bold; }
-    /* This compact helper lets visitors use approximate sample sizes without leaving the form. */
-    .size-helper { grid-column:1/-1; padding:16px; border:1px solid #d6dee5; border-left:5px solid var(--gold); border-radius:10px; background:#fffaf0; }
-    .size-helper h3 { margin:0 0 10px; font-size:1.05rem; }
-    .size-helper .presets { margin-top:0; }
-    .size-helper .muted { margin:10px 0 0; }
-    .metric { background:#edf3f6; border-left:5px solid var(--navy2); padding:14px; border-radius:8px; }
-    .metric strong { display:block; font-size:1.35rem; color:var(--navy); }
-    /* This wider result card groups the requested fee and illustrative rent information. */
-    .impact-card { grid-column:1/-1; border-left-color:var(--green); }
-    .impact-card h3 { margin:0 0 10px; font-size:1.12rem; }
-    .impact-card p { margin:8px 0; }
-    .model-details { margin:12px 0; padding:12px; border:1px solid var(--line); border-radius:8px; background:white; }
-    .model-details summary { color:var(--navy); font-weight:bold; cursor:pointer; }
-    .model-details code { display:inline-block; margin-top:6px; overflow-wrap:anywhere; color:#102a43; }
-    .impact-badge { display:inline-block; margin:4px 6px 4px 0; padding:5px 9px; border-radius:999px; color:#07583f; background:#d9f3e7; font-size:.92rem; font-weight:bold; }
-    .notice { border-radius:9px; padding:14px 16px; margin:12px 0; }
-    .amber { background:var(--amber); border-left:6px solid #d99b00; }
-    .red { background:#fde8e7; border-left:6px solid var(--red); color:#7a1b16; }
-    .green { background:#e5f6ee; border-left:6px solid var(--green); }
-    .blue { background:#eaf2f8; border-left:6px solid var(--navy2); }
-    .muted { color:var(--muted); font-size:.95rem; }
-    /* The lot drawing scales to the available width while keeping its measurements clear. */
-    .canvas-wrap { max-width:920px; margin:auto; }
-    canvas { display:block; width:100%; height:auto; background:#edf5e8; border:2px solid var(--navy); border-radius:8px; touch-action:none; }
-    .slider-row { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin:14px 0; }
-    .slider-row input { flex:1; min-width:180px; }
-    .steps { counter-reset:step; list-style:none; padding:0; }
-    .steps li { counter-increment:step; display:flex; gap:14px; margin:12px 0; padding:14px; background:#f2f6f8; border-radius:9px; }
-    .steps li:before { content:counter(step); flex:0 0 36px; height:36px; display:grid; place-items:center; color:white; background:var(--navy); border-radius:50%; font-weight:bold; }
-    .lang { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
-    .lang button { border:2px solid var(--navy2); border-radius:8px; color:var(--navy); background:white; padding:8px 12px; }
-    .lang button[aria-pressed=true] { color:white; background:var(--navy2); }
-    footer { color:white; background:var(--navy); padding:22px max(24px,calc((100% - 1132px)/2)); border-top:5px solid var(--gold); }
-    footer p { max-width:1100px; margin:0; }
-    .source-list { font-size:.95rem; }
-    .print-only { display:none; }
-    .language-control { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
-    .language-control button { border:2px solid var(--navy2); border-radius:8px; color:var(--navy); background:white; padding:8px 12px; }
-    .language-control button[aria-pressed=true] { color:white; background:var(--navy2); }
-    @media(max-width:600px) { .wrap { padding:14px; } .panel { padding:16px; } body { font-size:17px; } }
-    /* This visual refresh sharpens the civic palette while keeping the app's controls and behavior unchanged. */
-    :root { --navy:#0f2942; --navy2:#1a3d5c; --gold:#f2c766; --green:#087f62; --red:#b42334; --ink:#172b3d; --muted:#52677b; --paper:#f4f7fa; --line:#e2e8f0; }
-    body { background:var(--paper); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif; font-size:18px; }
-    /* The dark gradient, gold eyebrow badge, and bright language pill make the civic identity easy to spot. */
+    }
+    // This applies confirmed parcel size and recognizable City attributes; the house footprint remains user-entered.
+    function applyParcelDimensions(data,area,width,depth) {
+      byId('lotWidth').value=width;
+      byId('lotDepth').value=depth;
+      if(['standard','fairgrove','hillside','montavista'].includes(data.propertyZone))byId('zone').value=data.propertyZone;
+      if(['central','west','southwest','north','east'].includes(data.areaZone))byId('areaZone').value=data.areaZone;
+      aduBoxes=[];
+      updateResults(true);
+      noteStepTwoEdit();
+      parcelLookupState={kind:'matched',values:{source:data.source,apn:data.apn,areaSqFt:Number(area).toLocaleString()},details:{zoning:data.zoning,elementaryDistrict:data.elementaryDistrict,highSchoolDistrict:data.highSchoolDistrict}};
+      renderParcelLookupStatus();
+    }
+    // This asks the same-origin backend for a parcel and changes dimensions only for a complete positive match.
+    async function lookupParcelAddress(event) {
+      event.preventDefault();
+      const address=byId('parcelAddress').value.trim();
+      if(!address){parcelLookupState={kind:'addressRequired',values:{}};renderParcelLookupStatus();byId('parcelAddress').focus();return;}
+      const button=byId('parcelLookupButton');
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),8000);
+      button.disabled=true;
+      parcelLookupState={kind:'loading',values:{}};
+      renderParcelLookupStatus();
+      try {
+        const response=await fetch(`/api/parcel?address=${encodeURIComponent(address)}`,{signal:controller.signal,headers:{Accept:'application/json'}});
+        if(!response.ok)throw new Error('Parcel lookup request failed');
+        const data=await response.json();
+        const areaSqFt=Number(data?.areaSqFt);
+        const source=typeof data?.source==='string'?data.source.trim():'';
+        const apn=data?.apn===undefined||data?.apn===null?'':String(data.apn).trim();
+        if(data?.found!==true||!Number.isFinite(areaSqFt)||areaSqFt<=0||!source||!apn){
+          parcelLookupState={kind:'unavailable',values:{}};
+          renderParcelLookupStatus();
+          return;
+        }
+        const width=Math.round(Math.sqrt(areaSqFt/1.65));
+        const depth=Math.round(areaSqFt/width);
+        if(!Number.isFinite(width)||!Number.isFinite(depth)||width<=0||depth<=0){
+          parcelLookupState={kind:'unavailable',values:{}};
+          renderParcelLookupStatus();
+          return;
+        }
+        applyParcelDimensions(data,areaSqFt,width,depth);
+      } catch(error) {
+        parcelLookupState={kind:'unavailable',values:{}};
+        renderParcelLookupStatus();
+      } finally {
+        clearTimeout(timeout);
+        button.disabled=false;
+      }
+    }
+    byId('parcelLookupForm').addEventListener('submit',lookupParcelAddress);
+    function showLanguage(language) {
+      currentLanguage=language;
+      const content=translations[language], text=content.ui;
+      byId('parcelAddress').placeholder=text.parcelAddressPlaceholder;
+      renderParcelLookupStatus();
+      document.querySelectorAll('[data-i18n]').forEach(element=>{const key=element.dataset.i18n;if(text[key])element.textContent=text[key];});
+      const headings=stepHeadingCopy[language];
+      byId('welcomeGuide').textContent=headings.welcome;
+      byId('preset-heading').textContent=headings.step1;
+      byId('inputs-heading').textContent=headings.step2;
+      byId('results-heading').textContent=headings.step3;
+      byId('sandbox-heading').textContent=headings.step4;
+      const helper=sizeHelperTranslations[language];
+      byId('size-helper-title').textContent=helper.title;
+      byId('size-helper-tip').textContent=helper.tip;
+      document.querySelectorAll('[data-size-preset]').forEach(button=>{button.textContent=helper[button.dataset.sizePreset];});
+      const areaCopy=areaZoneTranslations[language];
+      byId('areaZoneLabel').textContent=areaCopy.label;
+      byId('areaZoneNote').textContent=areaCopy.note;
+      Array.from(byId('areaZone').options).forEach((option,index)=>{if(index>0)option.textContent=areaCopy.options[index-1];});
+      const optionKeys={zone:['zoneStandard','zoneFairgrove','zoneHillside','zoneMontaVista'],configuration:['adu600','adu800','adu1000','aduTwo']};
+      Object.entries(optionKeys).forEach(([selectId,keys])=>Array.from(byId(selectId).options).forEach((option,index)=>{if(index>0)option.textContent=text[keys[index-1]];}));
+      byId('configuration').options[5].textContent=customSizeCopy[language].option;
+      byId('customAreaLabel').textContent=customSizeCopy[language].label;
+      byId('translatedIntro').textContent=content.intro;
+      byId('sourceCitation').innerHTML=sourceCitations[language];
+      renderActionSteps();
+      document.title=text.title;
+      document.documentElement.lang=language==='zh'?'zh-Hans':language;
+      byId('lotCanvas').setAttribute('aria-label',text.sandboxTitle);
+      document.querySelectorAll('[data-language]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.language===language)));
+      updateAssistantLanguage();
+      updateResults();
+      updateStepProgress();
+    }
+    // These listeners select the checklist language without reloading the page.
+    document.querySelectorAll('[data-language]').forEach(button=>button.addEventListener('click',()=>showLanguage(button.dataset.language)));
+    // These sample buttons fill the requested width, depth, and house area without changing other choices.
+    const typicalSizes={small:{width:55,depth:100,house:1400},typical:{width:65,depth:100,house:1800},large:{width:75,depth:120,house:2400}};
+    document.querySelectorAll('[data-size-preset]').forEach(button=>button.addEventListener('click',()=>{
+      const sample=typicalSizes[button.dataset.sizePreset];
+      byId('lotWidth').value=sample.width;byId('lotDepth').value=sample.depth;byId('houseArea').value=sample.house;aduBoxes=[];updateResults();
+    }));
+    // This listener opens the browser's print dialog, where the user can print or save a PDF.
+    byId('printButton').addEventListener('click',()=>window.print());
+    // Scrolling updates which step is open; reaching Step 4 counts the first three as complete.
+    function updateProgressFromScroll() {
+      if(stepTwoIsBeingEdited)return;
+      const headings=['preset-heading','inputs-heading','results-heading','sandbox-heading'];
+      const readingLine=window.innerHeight*.4;
+      let visibleStep=0;
+      headings.forEach((id,index)=>{if(document.getElementById(id).getBoundingClientRect().top<=readingLine)visibleStep=index;});
+      progressActiveStep=visibleStep;
+      if(visibleStep===3)progressCompletedCount=Math.max(progressCompletedCount,3);
+      updateStepProgress();
+    }
+    // Dragging a cottage or changing the house position completes Step 4 and all earlier steps.
+    function completeStepFour() { progressCompletedCount=4;progressActiveStep=3;stepTwoIsBeingEdited=false;clearTimeout(stepTwoEditTimer);updateStepProgress(); }
+    byId('houseDepth').addEventListener('input',()=>{updateResults(true);completeStepFour();});
+    // These listeners keep the progress display synchronized with scrolling and window resizing.
+    window.addEventListener('scroll',updateProgressFromScroll,{passive:true});
+    window.addEventListener('resize',updateProgressFromScroll);
+    // These startup calls show a complete initial result and the English checklist on first open.
+    showLanguage('en');updateResults();
+  </script>
+</body>
+</html>
