@@ -29,10 +29,14 @@ export default async function handler(request, response) {
   // Search the street name anywhere in the GIS value, then compare normalized
   // names locally. This handles "N STELLING RD" when input normalized to "STELLING".
   const where = `situs_hous='${houseNumber}' AND UPPER(situs_stre) LIKE '%${streetName}%' AND UPPER(situs_city)='CUPERTINO'`;
+  // The live layer stores many street names in situs_st_1 and suffixes in
+  // situs_st_2; situs_stre can be blank. Search both street-name fields.
+  const where = `situs_hous='${houseNumber}' AND (UPPER(situs_stre) LIKE '%${streetName}%' OR UPPER(situs_st_1) LIKE '%${streetName}%') AND UPPER(situs_city)='CUPERTINO'`;
   const url = new URL('https://services8.arcgis.com/fpjs8A5Vtkshblnd/arcgis/rest/services/Santa_Clara_County_Parcels/FeatureServer/0/query');
   url.search = new URLSearchParams({
     where,
     outFields: 'apn,situs_hous,situs_stre,situs_city,situs_zip_,Shape__Area',
+    outFields: 'apn,situs_hous,situs_stre,situs_st_1,situs_st_2,situs_city,situs_zip_,Shape__Area',
     returnGeometry: 'true',
     outSR: '2227',
     resultRecordCount: '200',
@@ -62,7 +66,9 @@ export default async function handler(request, response) {
     const features = Array.isArray(data.features) ? data.features : [];
     for (const feature of features) {
       const attributes = feature.attributes || {};
+      const returnedStreet = [attributes.situs_stre, attributes.situs_st_1, attributes.situs_st_2].filter(Boolean).join(' ');
       if (normalizeStreet(attributes.situs_stre) !== streetName) continue;
+      if (normalizeStreet(returnedStreet) !== streetName) continue;
       const rings = feature.geometry?.rings;
       let signedAreaSqFt = 0;
       if (Array.isArray(rings) && rings.length) {
@@ -85,7 +91,6 @@ export default async function handler(request, response) {
       }
     }
 
-    console.error('features:', gisResponse.json());
     // No exact feature is a normal result; the browser keeps the user's dimensions unchanged.
     return response.status(200).json({ found: false });
   } catch (error) {
