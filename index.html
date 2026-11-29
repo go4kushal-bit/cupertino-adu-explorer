@@ -51,10 +51,6 @@
     .step-indicators .is-complete .step-status { color:var(--green); font-weight:bold; }
     .step-indicators .is-current .step-status { color:var(--navy); font-weight:bold; }
     /* This compact helper lets visitors use approximate sample sizes without leaving the form. */
-    .size-helper { grid-column:1/-1; padding:16px; border:1px solid #d6dee5; border-left:5px solid var(--gold); border-radius:10px; background:#fffaf0; }
-    .size-helper h3 { margin:0 0 10px; font-size:1.05rem; }
-    .size-helper .presets { margin-top:0; }
-    .size-helper .muted { margin:10px 0 0; }
     .metric { background:#edf3f6; border-left:5px solid var(--navy2); padding:14px; border-radius:8px; }
     .metric strong { display:block; font-size:1.35rem; color:var(--navy); }
     /* This wider result card groups the requested fee and illustrative rent information. */
@@ -249,21 +245,11 @@
     <section class="panel" aria-labelledby="inputs-heading">
       <h2 id="inputs-heading" data-i18n="inputsTitle">Step 2: Enter Your Property &amp; Cottage Idea</h2>
       <div class="grid">
-        <!-- This helper offers three typical lot/home sizes as quick-fill starting points. -->
-        <div class="size-helper">
-          <h3 id="size-helper-title">Not sure of your exact measurements? Pick a typical Cupertino home:</h3>
-          <form id="parcelLookupForm" class="parcel-lookup">
-            <label for="parcelAddress"><span data-i18n="parcelAddressLabel">Street address</span><input id="parcelAddress" type="search" autocomplete="street-address" placeholder="e.g., 20675 Acadia Court"></label>
-            <button id="parcelLookupButton" class="secondary" type="submit" data-i18n="parcelLookupButton">Look Up Parcel</button>
-            <p id="parcelLookupStatus" class="parcel-lookup-status muted" role="status" aria-live="polite">Enter a Cupertino street address to try a free public parcel lookup.</p>
-          </form>
-          <div class="presets">
-            <button class="preset" data-size-preset="small">Small Home (~5,500 sq ft lot / 1,400 sq ft house)</button>
-            <button class="preset" data-size-preset="typical">Typical Cupertino Home (~6,500 sq ft lot / 1,800 sq ft house)</button>
-            <button class="preset" data-size-preset="large">Large Lot (~9,000 sq ft lot / 2,400 sq ft house)</button>
-          </div>
-          <p id="size-helper-tip" class="muted">You can also look up your exact lot size for free on Zillow, Redfin, or your Santa Clara County property tax bill.</p>
-        </div>
+        <form id="parcelLookupForm" class="parcel-lookup">
+          <label for="parcelAddress"><span data-i18n="parcelAddressLabel">Street address</span><input id="parcelAddress" type="search" autocomplete="street-address" placeholder="e.g., 20675 Acadia Court"></label>
+          <button id="parcelLookupButton" class="secondary" type="submit" data-i18n="parcelLookupButton">Look Up Parcel</button>
+          <p id="parcelLookupStatus" class="parcel-lookup-status muted" role="status" aria-live="polite">Enter a Cupertino street address to try a free public parcel lookup.</p>
+        </form>
         <label><span data-i18n="lotWidth">Lot width (feet)</span><input id="lotWidth" type="number" min="1" step="1"></label>
         <label><span data-i18n="lotDepth">Lot depth (feet)</span><input id="lotDepth" type="number" min="1" step="1"></label>
         <label><span data-i18n="houseArea">Existing main house footprint (sq. ft.)</span><input id="houseArea" type="number" min="1" step="25"><small data-i18n="houseHelp">For this simple coverage estimate, the entered house footprint is treated as the main house coverage.</small></label>
@@ -404,13 +390,6 @@
       zh:'库比蒂诺市：<a href="https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Residential-Planning/Accessory-Dwelling-Units/Development-Standards" target="_blank" rel="noopener">ADU 开发标准</a>；<a href="https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Planning-FAQ/Single-Family-FAQs" target="_blank" rel="noopener">独立住宅常见问题</a>；<a href="https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Residential-Planning/Accessory-Dwelling-Units/Pre-Approved-Plans" target="_blank" rel="noopener">预先批准的 ADU 方案</a>。加州房地产部：<a href="https://www.dre.ca.gov/files/pdf/relaw/excerpts.pdf" target="_blank" rel="noopener">2026 年房地产法律摘录</a>（民法 § 4751）。',
       hi:'क्यूपर्टिनो शहर: <a href="https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Residential-Planning/Accessory-Dwelling-Units/Development-Standards" target="_blank" rel="noopener">ADU विकास मानक</a>; <a href="https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Planning-FAQ/Single-Family-FAQs" target="_blank" rel="noopener">एकल-परिवार FAQ</a>; <a href="https://www.cupertino.gov/Your-City/Departments/Community-Development/Planning/Residential-Planning/Accessory-Dwelling-Units/Pre-Approved-Plans" target="_blank" rel="noopener">पूर्व-अनुमोदित ADU योजनाएँ</a>। कैलिफ़ोर्निया रियल एस्टेट विभाग: <a href="https://www.dre.ca.gov/files/pdf/relaw/excerpts.pdf" target="_blank" rel="noopener">2026 रियल एस्टेट कानून अंश</a> (सिविल कोड § 4751)।'
     };
-    // These short helper labels translate the new quick-fill size box with the rest of the page.
-    const sizeHelperTranslations = {
-      en:{title:'Not sure of your exact measurements? Pick a typical Cupertino home:',small:'Small Home (~5,500 sq ft lot / 1,400 sq ft house)',typical:'Typical Cupertino Home (~6,500 sq ft lot / 1,800 sq ft house)',large:'Large Lot (~9,000 sq ft lot / 2,400 sq ft house)',tip:'You can also look up your exact lot size for free on Zillow, Redfin, or your Santa Clara County property tax bill.'},
-      zh:{title:'不确定准确尺寸？选择一个典型的库比蒂诺住宅：',small:'小型住宅（约 5,500 平方英尺地块／1,400 平方英尺房屋）',typical:'典型库比蒂诺住宅（约 6,500 平方英尺地块／1,800 平方英尺房屋）',large:'大型地块（约 9,000 平方英尺地块／2,400 平方英尺房屋）',tip:'您也可以通过 Zillow、Redfin 或圣克拉拉县房产税账单免费查询准确地块面积。'},
-      hi:{title:'सटीक माप पता नहीं? क्यूपर्टिनो के एक सामान्य घर का नमूना चुनें:',small:'छोटा घर (~5,500 वर्ग फीट भूखंड / 1,400 वर्ग फीट घर)',typical:'सामान्य क्यूपर्टिनो घर (~6,500 वर्ग फीट भूखंड / 1,800 वर्ग फीट घर)',large:'बड़ा भूखंड (~9,000 वर्ग फीट भूखंड / 2,400 वर्ग फीट घर)',tip:'आप Zillow, Redfin या सांता क्लारा काउंटी के संपत्ति कर बिल पर अपना सटीक भूखंड आकार मुफ़्त में देख सकते हैं।'}
-    };
-    // These names translate the five optional location examples without changing their model keys.
     const areaZoneTranslations = {
       en:{label:'Cupertino Area / School Zone',note:'Demo location scores are illustrative, not official school rankings.',options:['Central Cupertino (Cupertino High / Garden Gate)','West Cupertino / Foothills (Monta Vista)','Southwest Cupertino (Lynbrook / Seven Springs)','North Cupertino (Apple Park / Fairgrove)','East Cupertino (Rancho Rinconada)']},
       zh:{label:'库比蒂诺区域／学区',note:'示例地段评分仅用于演示，并非官方学校排名。',options:['库比蒂诺中部（Cupertino High / Garden Gate）','库比蒂诺西部／山麓区（Monta Vista）','库比蒂诺西南部（Lynbrook / Seven Springs）','库比蒂诺北部（Apple Park / Fairgrove）','库比蒂诺东部（Rancho Rinconada）']},
@@ -844,8 +823,6 @@
       if(config!=='two')byId('bedroomCount').value=String(config==='600'?0:(config==='custom'?(area<600?0:area<850?1:2):2));
       updateResults();noteStepTwoEdit();
     });
-    // Clicking a Step 2 quick-fill button follows the same completion behavior as changing an input.
-    document.querySelectorAll('[data-size-preset]').forEach(button=>button.addEventListener('click',noteStepTwoEdit));
     // This function switches the checklist to the chosen prepared translation.
     // These headings and the welcome guide follow the selected page language without changing the app flow.
     const stepHeadingCopy = {
@@ -959,10 +936,6 @@
       byId('inputs-heading').textContent=headings.step2;
       byId('results-heading').textContent=headings.step3;
       byId('sandbox-heading').textContent=headings.step4;
-      const helper=sizeHelperTranslations[language];
-      byId('size-helper-title').textContent=helper.title;
-      byId('size-helper-tip').textContent=helper.tip;
-      document.querySelectorAll('[data-size-preset]').forEach(button=>{button.textContent=helper[button.dataset.sizePreset];});
       const areaCopy=areaZoneTranslations[language];
       byId('areaZoneLabel').textContent=areaCopy.label;
       byId('areaZoneNote').textContent=areaCopy.note;
@@ -984,12 +957,6 @@
     }
     // These listeners select the checklist language without reloading the page.
     document.querySelectorAll('[data-language]').forEach(button=>button.addEventListener('click',()=>showLanguage(button.dataset.language)));
-    // These sample buttons fill the requested width, depth, and house area without changing other choices.
-    const typicalSizes={small:{width:55,depth:100,house:1400},typical:{width:65,depth:100,house:1800},large:{width:75,depth:120,house:2400}};
-    document.querySelectorAll('[data-size-preset]').forEach(button=>button.addEventListener('click',()=>{
-      const sample=typicalSizes[button.dataset.sizePreset];
-      byId('lotWidth').value=sample.width;byId('lotDepth').value=sample.depth;byId('houseArea').value=sample.house;aduBoxes=[];updateResults();
-    }));
     // This listener opens the browser's print dialog, where the user can print or save a PDF.
     byId('printButton').addEventListener('click',()=>window.print());
     // Scrolling updates which step is open; reaching Step 4 counts the first three as complete.
