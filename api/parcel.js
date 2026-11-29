@@ -85,7 +85,7 @@ export default async function handler(request, response) {
       }
     }
 
-    console.log(features);
+    console.error('features:' + features);
     // No exact feature is a normal result; the browser keeps the user's dimensions unchanged.
     return response.status(200).json({ found: false });
   } catch (error) {
