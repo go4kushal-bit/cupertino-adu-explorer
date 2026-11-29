@@ -200,12 +200,14 @@
       a { overflow-wrap:anywhere; }
       button,input,select { display:none!important; }
     }
-    .parcel-lookup { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:end; margin:12px 0 16px; }
+    .parcel-lookup { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px 14px; align-items:end; width:100%; margin:0 0 22px; padding:16px; border:1px solid var(--line); border-radius:14px; background:#f8fafc; }
     .parcel-lookup label { min-width:0; }
     .parcel-lookup input { display:block; width:100%; min-height:48px; margin-top:5px; border:1px solid #cbd5e1; border-radius:10px; padding:11px 13px; background:#fff; }
     .parcel-lookup button { min-height:48px; padding:10px 16px; border:1px solid #cbd5e1; border-radius:10px; white-space:nowrap; }
     .parcel-lookup-status { grid-column:1/-1; min-height:1.5em; margin:0; font-size:.9rem; }
     .parcel-lookup button:disabled { cursor:wait; opacity:.7; }
+    #inputs-heading + .parcel-lookup + .grid { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:22px 26px; }
+    @media(max-width:650px) { #inputs-heading + .parcel-lookup + .grid { grid-template-columns:1fr; gap:18px; } }
     @media(max-width:600px) { .parcel-lookup { grid-template-columns:1fr; } .parcel-lookup button { width:100%; } }
   </style>
 </head>
@@ -244,12 +246,12 @@
     <!-- This input section collects the measurements and choices used in the math. -->
     <section class="panel" aria-labelledby="inputs-heading">
       <h2 id="inputs-heading" data-i18n="inputsTitle">Step 2: Enter Your Property &amp; Cottage Idea</h2>
+      <form id="parcelLookupForm" class="parcel-lookup">
+        <label for="parcelAddress"><span data-i18n="parcelAddressLabel">Street address</span><input id="parcelAddress" type="search" autocomplete="street-address" placeholder="e.g., 20675 Acadia Court"></label>
+        <button id="parcelLookupButton" class="secondary" type="submit" data-i18n="parcelLookupButton">Look Up Parcel</button>
+        <p id="parcelLookupStatus" class="parcel-lookup-status muted" role="status" aria-live="polite">Enter a Cupertino street address to try a free public parcel lookup.</p>
+      </form>
       <div class="grid">
-        <form id="parcelLookupForm" class="parcel-lookup">
-          <label for="parcelAddress"><span data-i18n="parcelAddressLabel">Street address</span><input id="parcelAddress" type="search" autocomplete="street-address" placeholder="e.g., 20675 Acadia Court"></label>
-          <button id="parcelLookupButton" class="secondary" type="submit" data-i18n="parcelLookupButton">Look Up Parcel</button>
-          <p id="parcelLookupStatus" class="parcel-lookup-status muted" role="status" aria-live="polite">Enter a Cupertino street address to try a free public parcel lookup.</p>
-        </form>
         <label><span data-i18n="lotWidth">Lot width (feet)</span><input id="lotWidth" type="number" min="1" step="1"></label>
         <label><span data-i18n="lotDepth">Lot depth (feet)</span><input id="lotDepth" type="number" min="1" step="1"></label>
         <label><span data-i18n="houseArea">Existing main house footprint (sq. ft.)</span><input id="houseArea" type="number" min="1" step="25"><small data-i18n="houseHelp">For this simple coverage estimate, the entered house footprint is treated as the main house coverage.</small></label>
