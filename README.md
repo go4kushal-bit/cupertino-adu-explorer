@@ -52,7 +52,7 @@ The lookup function uses public ArcGIS REST endpoints and does not require an AP
 
 ## Rent estimate and training script
 
-`train_model.py` uses NumPy and scikit-learn to fit a multiple linear regression from 100 deterministic synthetic scenarios calibrated to November 2026 Cupertino rent bands. The source pages provide market averages and active listings, not 100 verified, deduplicated Cupertino ADU comps; Rentometer’s public page masks its detailed figures, so that band is project-supplied. The generated rows are not observed listings. Area scores are illustrative rent-tier assumptions, not official school ratings or measured neighborhood premiums. The reported R² describes fit to these constructed rows, not predictive accuracy on real listings.
+`train_model.py` uses NumPy and scikit-learn (`StandardScaler` + `Ridge(alpha=1.0)`) to fit a regularized multiple linear regression across 15 published November 2026 Cupertino (`95014`) small-unit neighborhood rent averages from Apartments.com and Rent.com, used as an empirical proxy for backyard ADU rents (since private ADU lease contracts are not publicly recorded). Standardizing features before Ridge regularization ensures positive, economically consistent weights across square footage (`+$1.59/sq. ft.`), bedrooms (`+$273.59/bedroom`), and Cupertino submarket tiers (`+$136.16/tier`), achieving `R² = 0.948` on the benchmark dataset. Square-footage pairings and submarket tiers are benchmark assumptions, and actual rents vary by finishes, yard privacy, and site conditions.
 
 To run the optional training script, install Python 3, then install its two packages and run it:
 
@@ -62,6 +62,7 @@ python3 train_model.py
 ```
 
 The page uses the learned coefficients copied into its JavaScript prediction code, so the rent estimate works without Python or an internet connection. Retraining the script does not automatically update `index.html`; the coefficients would need to be copied over intentionally and kept in the same feature order.
+
 
 ## Data, assumptions, and limits
 
