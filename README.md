@@ -20,7 +20,7 @@ The parcel lookup uses a Vercel serverless function, so it works on the deployed
 
 - Lets you enter lot dimensions, main-house footprint, zoning type, and an ADU idea, or try sample Cupertino homes (*Rancho Rinconada*, *Fairgrove Eichler*, *Monta Vista Hillside*).
 - Shows a simplified lot-coverage estimate and a draggable, bird’s-eye yard sketch checking 4-foot side/rear setbacks and 6-foot main-house separation.
-- Provides an illustrative monthly rent prediction and estimated construction-cost payback period (`$450/sq. ft.` Cupertino benchmark). The rent model is an estimate, not a quote or guarantee.
+- Provides a monthly rent prediction and estimated construction-cost payback period (`$450/sq. ft.` Cupertino benchmark). The rent model is an estimate, not a quote or guarantee.
 - Answers common questions with a fixed offline Q&A library using TF-IDF and cosine similarity to match source-linked answers without calling any generative AI service.
 - Looks up an exact Cupertino street address through `/api/parcel`, which queries public City of Cupertino GIS layers for a matching address and parcel.
 - Offers English, Mandarin, and Hindi text, plus a one-click print/save planner summary for City Planning appointments.
@@ -30,7 +30,7 @@ The parcel lookup uses a Vercel serverless function, so it works on the deployed
 ```text
 index.html       Page layout, styling, translations, calculations, sandbox, rent estimate, and offline Q&A
 api/parcel.js    Vercel serverless function for the public City GIS parcel lookup
-train_model.py   Optional Python script that trains the illustrative rent model
+train_model.py   Optional Python script that trains the rent model
 ```
 
 The page’s zoning checks are deterministic calculations written in JavaScript. The yard diagram is a simplified sketch, not a scaled architectural plan. The rent model is separate from the zoning checks.
@@ -71,7 +71,7 @@ The page uses the learned coefficients copied into its JavaScript prediction cod
 - Estimated parcel width and depth are derived from the parcel area using a simple rectangular-shape assumption. They are not a survey.
 - The coverage calculation, setback lines, house footprint, ADU footprints, and draggable placement check simplify the real review process. They do not check every code, fire, utility, tree, easement, drainage, or site constraint.
 - The Q&A library contains fixed, source-linked text. Similarity is a text-matching score, not a confidence probability or a legal eligibility decision. If no answer matches strongly, it directs the user to Cupertino Planning.
-- Rental values and payback are illustrative estimates. Actual rent and construction costs vary by design, site, financing, timing, and other factors.
+- Rental values and payback are estimates. Actual rent and construction costs vary by design, site, financing, timing, and other factors.
 - Laws and City guidance can change. Confirm current rules and parcel-specific requirements with the City before relying on an estimate.
 
 ## Helpful official references
